@@ -5,3 +5,4 @@ node_modules/
 .test-mcp/
 .dsh-test-home/
 .test-bin/
+.npm-cache/
