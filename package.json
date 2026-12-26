@@ -1,0 +1,60 @@
+{
+  "name": "dsh-mcp-approval-manager",
+  "version": "1.0.0",
+  "description": "MCP server manager with per-tool human approval for DeepSeek Harness",
+  "license": "MIT",
+  "author": "JIANKE467",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JIANKE467/dsh-mcp-approval-manager.git"
+  },
+  "homepage": "https://github.com/JIANKE467/dsh-mcp-approval-manager#readme",
+  "bugs": {
+    "url": "https://github.com/JIANKE467/dsh-mcp-approval-manager/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "mcp",
+    "mcp-server",
+    "approval",
+    "human-in-the-loop",
+    "permissions"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  }
+}
