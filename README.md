@@ -23,10 +23,10 @@
 从 GitHub 安装：
 
 ```sh
-dsh plugin --profile desktop add github:JIANKE467/dsh-mcp-approval-manager
+dsh plugin --profile web add github:JIANKE467/dsh-mcp-approval-manager
 ```
 
-把 `desktop` 换成你的 profile 名（例如 `web`）。也可以在 DSH 中打开 **插件 → 添加插件 → 本地目录**，选择本仓库目录。
+把 `web` 换成你的 profile 名（Desktop 应用通常用 `desktop`）。也可以在 DSH 中打开 **插件 → 添加插件 → 本地目录**，选择本仓库目录。
 
 在 **插件 → 发现 → 添加索引源** 中可添加本仓库的插件索引：
 
