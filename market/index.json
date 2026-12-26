@@ -41,11 +41,9 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1798254919,
+          "publishTimestamp": 1798275087,
           "source": {
-            "type": "git",
-            "url": "https://github.com/JIANKE467/dsh-mcp-approval-manager",
-            "commit": "0d63cbd28396c4741ea94ec5756510aa4d515a58"
+            "type": "npm"
           },
           "engines": {
             "dsh": "^0.3.0-rc.4"

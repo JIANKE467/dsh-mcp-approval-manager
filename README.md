@@ -20,13 +20,21 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4`。
 
-从 GitHub 安装：
+从 npm 安装（推荐）：
+
+```sh
+dsh plugin --profile web add dsh-mcp-approval-manager
+```
+
+也可以从 GitHub 源码安装：
 
 ```sh
 dsh plugin --profile web add github:JIANKE467/dsh-mcp-approval-manager
 ```
 
 把 `web` 换成你的 profile 名（Desktop 应用通常用 `desktop`）。也可以在 DSH 中打开 **插件 → 添加插件 → 本地目录**，选择本仓库目录。
+
+npm 包页面：https://www.npmjs.com/package/dsh-mcp-approval-manager
 
 在 **插件 → 发现 → 添加索引源** 中可添加本仓库的插件索引：
 
