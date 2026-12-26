@@ -15,16 +15,13 @@ import {
   normalizeNote,
   parseMcpToolName,
 } from './lib/prompt.js'
+import { DSH_SERVER_FIELDS, parseMcpImportJson } from './lib/json-import.js'
 
 const PLUGIN_ID = 'mcp-approval-manager'
 const API_BASE = `/${PLUGIN_ID}/api`
 const MANAGER_PACKAGE = '@deepseek-ai/dsh-mcp-manager'
 const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
-const COMMON_FIELDS = [
-  'toolCallTimeoutMs', 'startupTimeoutMs', 'closeTimeoutMs', 'reconnect',
-  'toolLoading', 'failOnStartupError', 'expandTemplates',
-  'catalogDescriptionMaxLength', 'maxInstructionBytes',
-]
+const COMMON_FIELDS = DSH_SERVER_FIELDS
 
 class UserError extends Error {}
 
@@ -131,6 +128,11 @@ function buildServerEntry(draft, previous) {
       if (previous[field] !== undefined) next[field] = previous[field]
     }
   }
+  if (draft.extra && typeof draft.extra === 'object') {
+    for (const field of COMMON_FIELDS) {
+      if (draft.extra[field] !== undefined) next[field] = draft.extra[field]
+    }
+  }
   next.transport = transport
   if (transport === 'stdio') {
     const command = typeof draft.command === 'string' ? draft.command.trim() : ''
@@ -164,6 +166,9 @@ function buildServerEntry(draft, previous) {
       else delete oauth.clientId
       if (typeof oauthDraft.scope === 'string' && oauthDraft.scope.trim()) oauth.scope = oauthDraft.scope.trim()
       else delete oauth.scope
+      for (const field of ['requestTimeoutMs', 'authorizationTimeoutMs']) {
+        if (typeof oauthDraft[field] === 'number') oauth[field] = oauthDraft[field]
+      }
       next.oauth = oauth
     }
   }
@@ -400,6 +405,77 @@ export function apply(ctx) {
         const servers = readServers(ctx)
         if (!(name in servers)) throw new UserError(`未找到可编辑的 MCP 服务 ${name}`)
         return { ok: true, name, config: servers[name] }
+      }
+      case 'previewJsonImport': {
+        const parsed = parseMcpImportJson(payload.json)
+        const existing = readServers(ctx)
+        const servers = parsed.servers.map(server => ({
+          name: server.name,
+          transport: server.transport,
+          endpoint: server.transport === 'streamable-http'
+            ? safeEndpoint(server.draft.url)
+            : server.draft.command,
+          enabled: server.enabled,
+          envKeys: server.envKeys,
+          headerKeys: server.headerKeys,
+          warnings: server.warnings,
+        }))
+        const conflicts = parsed.servers
+          .filter(server => server.name in existing)
+          .map(server => server.name)
+        return {
+          ok: true,
+          format: parsed.format,
+          servers,
+          conflicts,
+          errors: parsed.errors,
+          warnings: parsed.warnings,
+        }
+      }
+      case 'importServers': {
+        const parsed = parseMcpImportJson(payload.json)
+        if (parsed.errors.length > 0) {
+          throw new UserError(`JSON 中有需要修正的问题：${parsed.errors[0].message}`)
+        }
+        if (parsed.servers.length === 0) throw new UserError('没有可导入的 MCP 服务')
+        const mode = payload.mode === 'overwrite' ? 'overwrite' : 'skip'
+        let outcome
+        await serialized(async () => {
+          const { editor, entry } = getEditor()
+          const servers = readServers(ctx)
+          const nextServers = {}
+          const imported = []
+          const overwritten = []
+          const skipped = []
+          for (const server of parsed.servers) {
+            const existing = servers[server.name]
+            if (existing && mode === 'skip') {
+              skipped.push(server.name)
+              continue
+            }
+            let built
+            try {
+              built = buildServerEntry(server.draft, existing)
+              validateServerEntry(ctx, server.name, built)
+            } catch (error) {
+              throw new UserError(`服务 "${server.name}" 配置无效：${messageOf(error)}`)
+            }
+            nextServers[server.name] = built
+            if (existing) overwritten.push(server.name)
+            else imported.push(server.name)
+          }
+          if (Object.keys(nextServers).length === 0) {
+            outcome = { ok: true, imported, overwritten, skipped, changed: false }
+            return
+          }
+          await editor.edit(entry, (current) => {
+            const merged = { ...(current.servers ?? {}) }
+            for (const [name, value] of Object.entries(nextServers)) merged[name] = value
+            return { ...current, servers: merged }
+          })
+          outcome = { ok: true, imported, overwritten, skipped, changed: true }
+        })
+        return outcome
       }
       case 'saveServer': {
         const draft = payload.draft

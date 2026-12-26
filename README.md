@@ -9,6 +9,7 @@
 ## 功能
 
 - **服务管理**：列出 DSH MCP 管理器中的全局服务，添加、编辑、启用/停用、删除、重启连接、测试连接；为支持 OAuth 的服务发起、取消授权或退出授权。
+- **JSON 导入**：从 Claude Desktop / Cursor 风格的 `mcpServers`、DSH 的 `servers`，或简单的“服务名 → 配置”JSON 批量导入 MCP 服务。支持粘贴或选择 `.json` 文件，导入前可预览校验结果，并选择跳过或覆盖同名服务。
 - **权限管理**：按服务分组列出 MCP 工具（名称、说明、输入参数），每个工具都有独立的「调用前审批」开关。
 - **权限提示说明**：为工具填写「操作对象 / 要执行的操作 / 用户交互与影响」说明，可用 `{{参数名}}` 或 `{{父字段.子字段}}` 引用本次真实参数；留空时使用工具原始描述与本次参数，并明确标注「影响未配置，请核对参数」。
 - **一次批准一次**：没有「以后都允许」；下一次调用会重新询问。
@@ -48,6 +49,25 @@ https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/market
 
 1. 打开左侧 **MCP 管理器**。
 2. 在 **服务管理** 中添加 MCP 服务（支持 stdio 与 Streamable HTTP），或管理已有服务。
+
+   也可以点击 **从 JSON 导入** 批量添加。例如 Claude Desktop / Cursor 风格的配置：
+
+   ```json
+   {
+     "mcpServers": {
+       "filesystem": {
+         "command": "npx",
+         "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
+       },
+       "remote": {
+         "url": "https://example.com/mcp",
+         "headers": { "Authorization": "Bearer ${credential:MY_TOKEN}" }
+       }
+     }
+   }
+   ```
+
+   也支持 `{"servers": {...}}` 与 `{"服务名": {"command": 或 "url": ...}}`。stdio 使用 `command` / `args` / `env` / `cwd`，远程服务使用 `url` / `headers`（可带 `"type": "http"` 或 `"streamable-http"`）。导入会先校验再保存；同名服务可选跳过或覆盖。暂不支持 SSE 传输。
 3. 切到 **权限管理**，为需要确认的工具打开「调用前审批」开关；可展开工具查看说明与输入参数。
 4. 点击「权限提示说明」可自定义提示文字。留空时，提示会自动使用工具描述与本次真实参数，并提示影响未配置。
 5. 开启审批后，AI 调用该工具时 DSH 会弹出原生「权限提示」：

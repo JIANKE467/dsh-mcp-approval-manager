@@ -1,6 +1,6 @@
 {
   "name": "dsh-mcp-approval-manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MCP server manager with per-tool human approval for DeepSeek Harness",
   "license": "MIT",
   "author": "JIANKE467",

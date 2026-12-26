@@ -163,6 +163,40 @@ window.__ModuleLoader__.load({
       unsupportedTitle: 'MCP 管理器暂不可用',
       unsupportedHint: '当前 DSH 没有提供 MCP 管理器服务。请确认已启用 MCP 管理器后再试。',
       toolsTabNoServers: '尚未配置任何 MCP 服务',
+      importJson: '从 JSON 导入',
+      importTitle: '从 JSON 导入 MCP 服务',
+      importHint: '粘贴 MCP 配置 JSON，或选择一个 .json 文件。支持 {"mcpServers": {…}}、{"servers": {…}} 以及 {"服务名": {"command" 或 "url", …}} 三种写法；可导入 stdio 与 Streamable HTTP 服务。',
+      importPlaceholder: '{ "mcpServers": { "filesystem": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"] } } }',
+      importFormat: '格式：{format}',
+      importFormatMcpServers: 'mcpServers（Claude Desktop / Cursor 风格）',
+      importFormatServers: 'servers（DSH 管理格式）',
+      importFormatMap: '服务名 → 配置对象',
+      importCheck: '校验并预览',
+      importChecking: '校验中…',
+      importPaste: '粘贴 JSON',
+      importFile: '选择 .json 文件…',
+      importFileHint: '也可把 .json 文件拖到输入框，或直接在输入框中粘贴 JSON。',
+      importFileTooBig: '文件过大（JSON 文件最大 256 KB）',
+      importFileBadExt: '请选择 .json 文件',
+      importFileReadFailed: '读取文件失败：{message}',
+      importSummary: '识别到 {count} 个可导入的服务',
+      importFields: 'env {env} 项 · headers {headers} 项',
+      importExisting: '已存在',
+      importNew: '新增',
+      importOverwrite: '将覆盖已有配置',
+      importModeSkip: '已存在的服务跳过',
+      importModeOverwrite: '已存在的服务覆盖',
+      importConflictSkipHint: '重名服务会保留原配置，只导入新服务。',
+      importConflictOverwriteHint: '重名服务会先经过 DSH 校验，再把原配置替换为导入的配置。',
+      importNoNew: '没有可新增的服务；可以取消，或选择“覆盖已存在”后重新导入。',
+      importAllSkipped: '所有服务都已存在，按所选方式没有导入任何配置。',
+      importConfirm: '确认导入',
+      importConfirmOverwrite: '确认覆盖并导入',
+      importImporting: '导入中…',
+      importResult: '已新增 {added} 个，覆盖 {overwritten} 个，跳过 {skipped} 个',
+      importErrorsTitle: '需要先修正 {count} 个问题',
+      importWarningsTitle: '注意事项（{count}）',
+      importCredentialHint: '建议把密钥写成 ${credential:名称} 引用 DSH 凭据，避免明文写入 profile 配置。',
     }
 
     const en = {
@@ -318,6 +352,40 @@ window.__ModuleLoader__.load({
       unsupportedTitle: 'MCP Manager is unavailable',
       unsupportedHint: 'This DSH does not provide the MCP manager service. Enable the MCP manager and try again.',
       toolsTabNoServers: 'No MCP servers configured yet',
+      importJson: 'Import JSON',
+      importTitle: 'Import MCP servers from JSON',
+      importHint: 'Paste MCP configuration JSON or choose a .json file. Supports {"mcpServers": {…}}, {"servers": {…}}, and {"name": {"command" or "url", …}}; imports stdio and Streamable HTTP servers.',
+      importPlaceholder: '{ "mcpServers": { "filesystem": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"] } } }',
+      importFormat: 'Format: {format}',
+      importFormatMcpServers: 'mcpServers (Claude Desktop / Cursor style)',
+      importFormatServers: 'servers (DSH manager format)',
+      importFormatMap: 'server name → config object',
+      importCheck: 'Validate & preview',
+      importChecking: 'Checking…',
+      importPaste: 'Paste JSON',
+      importFile: 'Choose .json file…',
+      importFileHint: 'You can also drop a .json file on the text box, or paste JSON directly.',
+      importFileTooBig: 'File too large (JSON files are limited to 256 KB)',
+      importFileBadExt: 'Choose a .json file',
+      importFileReadFailed: 'Could not read file: {message}',
+      importSummary: '{count} server(s) can be imported',
+      importFields: 'env {env} · headers {headers}',
+      importExisting: 'exists',
+      importNew: 'new',
+      importOverwrite: 'replaces existing config',
+      importModeSkip: 'Skip existing servers',
+      importModeOverwrite: 'Replace existing servers',
+      importConflictSkipHint: 'Servers that already exist keep their configuration; only new servers are added.',
+      importConflictOverwriteHint: 'Matching servers are validated by DSH first, then their configuration is replaced with the imported one.',
+      importNoNew: 'There are no new servers to add; cancel, or choose “Replace existing servers” and import again.',
+      importAllSkipped: 'All servers already exist, so nothing was imported with this choice.',
+      importConfirm: 'Import',
+      importConfirmOverwrite: 'Replace and import',
+      importImporting: 'Importing…',
+      importResult: 'Added {added}, replaced {overwritten}, skipped {skipped}',
+      importErrorsTitle: 'Fix these {count} problem(s) first',
+      importWarningsTitle: 'Notes ({count})',
+      importCredentialHint: 'Prefer referencing secrets as ${credential:NAME} so they are not written in plain text into the profile config.',
     }
 
     /* ------------------------------------------------------------------ data */
@@ -469,6 +537,17 @@ window.__ModuleLoader__.load({
 .mcpa-check{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px}
 .mcpa-check input{margin-top:3px}
 .mcpa-preview{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);font-size:12px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.mcpa-import-textarea{font-family:var(--ds-font-family-code,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12px;line-height:18px;min-height:180px;white-space:pre;overflow:auto}
+.mcpa-import-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.mcpa-import-item{border:1px solid var(--dsw-alias-border-l1);border-radius:9px;padding:8px 10px;background:var(--dsw-alias-bg-base)}
+.mcpa-import-item-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mcpa-import-item-name{font-weight:600;overflow-wrap:anywhere}
+.mcpa-import-item-meta{margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}
+.mcpa-import-item-warning{margin-top:4px;color:var(--dsw-alias-state-warn-primary);font-size:12px;overflow-wrap:anywhere}
+.mcpa-import-errors{margin:6px 0 0;padding-left:18px;color:var(--dsw-alias-state-error-primary);font-size:12px;overflow-wrap:anywhere}
+.mcpa-radio{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px}
+.mcpa-radio input{margin-top:3px}
+.mcpa-radio-hint{margin:2px 0 0 24px;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}
 .mcpa-offline .mcpa-tool{padding:10px 16px}
 @media (max-width:640px){
   .mcpa-page{padding:16px 14px 32px}
@@ -1078,6 +1157,150 @@ window.__ModuleLoader__.load({
       return data.config
     }
 
+    function JsonImportForm({ t, onClose, onImported }) {
+      const [text, setText] = useState('')
+      const [preview, setPreview] = useState(null)
+      const [parsing, setParsing] = useState(false)
+      const [importing, setImporting] = useState(false)
+      const [mode, setMode] = useState('skip')
+      const [error, setError] = useState('')
+      const fileRef = useRef(null)
+
+      useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === 'Escape' && !importing) { event.stopPropagation(); onClose() }
+        }
+        document.addEventListener('keydown', onKey, true)
+        return () => document.removeEventListener('keydown', onKey, true)
+      }, [importing, onClose])
+
+      const updateText = (value) => {
+        setText(value)
+        setPreview(null)
+        setError('')
+      }
+
+      const readFile = async (file) => {
+        if (!file) return
+        if (!/\.json$/i.test(file.name)) { setError(t('importFileBadExt')); return }
+        if (file.size > 256 * 1024) { setError(t('importFileTooBig')); return }
+        try { updateText(await file.text()) }
+        catch (failure) { setError(t('importFileReadFailed', { message: messageOf(failure) })) }
+      }
+
+      const check = async () => {
+        setError('')
+        setParsing(true)
+        try {
+          const data = await runAction('previewJsonImport', { json: text })
+          setPreview(data)
+        } catch (failure) {
+          setPreview(null)
+          setError(messageOf(failure))
+        } finally { setParsing(false) }
+      }
+
+      const submit = async () => {
+        setError('')
+        setImporting(true)
+        try {
+          const data = await runAction('importServers', { json: text, mode })
+          onImported(data)
+          onClose()
+        } catch (failure) {
+          setError(messageOf(failure))
+        } finally { setImporting(false) }
+      }
+
+      const servers = preview?.servers ?? []
+      const conflicts = preview?.conflicts ?? []
+      const errors = preview?.errors ?? []
+      const conflictSet = new Set(conflicts)
+      const willChange = servers.length - (mode === 'skip' ? conflicts.length : 0)
+      const canImport = preview !== null && errors.length === 0 && servers.length > 0 && willChange > 0
+      const formatLabel = preview?.format === 'mcpServers'
+        ? t('importFormatMcpServers')
+        : preview?.format === 'servers' ? t('importFormatServers') : preview?.format === 'map' ? t('importFormatMap') : ''
+
+      return h('div', {
+        className: 'mcpa-overlay',
+        onMouseDown: event => { if (event.target === event.currentTarget && !importing) onClose() },
+      },
+        h('div', {
+          className: 'mcpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mcpa-import-title',
+        },
+          h('div', { className: 'mcpa-dialog-head' },
+            h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-import-title' }, t('importTitle')),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: importing }, '×'),
+          ),
+          h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('importHint')),
+          h('div', { className: 'mcpa-field' },
+            h('label', { className: 'mcpa-label', htmlFor: 'mcpa-import-text' }, t('importPaste')),
+            h('textarea', {
+              id: 'mcpa-import-text', className: 'mcpa-textarea mcpa-import-textarea', rows: 10, value: text,
+              placeholder: t('importPlaceholder'), spellCheck: false, autoComplete: 'off',
+              onChange: event => updateText(event.target.value),
+              onDragOver: event => event.preventDefault(),
+              onDrop: (event) => { event.preventDefault(); const file = event.dataTransfer?.files?.[0]; if (file) readFile(file) },
+            }),
+            h('p', { className: 'mcpa-field-hint' }, t('importFileHint')),
+            h('div', { className: 'mcpa-row-actions' },
+              h('input', {
+                type: 'file', accept: '.json,application/json', style: { display: 'none' }, ref: fileRef,
+                onChange: (event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) readFile(file) },
+              }),
+              h('button', { type: 'button', className: 'mcpa-btn', disabled: importing || parsing, onClick: () => fileRef.current?.click() }, t('importFile')),
+              h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', disabled: parsing || importing || text.trim().length === 0, onClick: check }, parsing ? t('importChecking') : t('importCheck')),
+            ),
+          ),
+          error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,
+          preview ? h(React.Fragment, null,
+            h('div', { className: 'mcpa-preview' }, `${t('importFormat', { format: formatLabel })}${servers.length ? ` · ${t('importSummary', { count: servers.length })}` : ''}`),
+            errors.length > 0 ? h('div', { className: 'mcpa-inline-error', role: 'alert' },
+              h('div', null, t('importErrorsTitle', { count: errors.length })),
+              h('ul', { className: 'mcpa-import-errors' }, errors.map((item, index) => h('li', { key: index }, h('code', { className: 'mcpa-mono' }, item.path), ` — ${item.message}`))),
+            ) : null,
+            servers.length > 0 ? h('div', { className: 'mcpa-import-list' }, servers.map(server => h('div', { className: 'mcpa-import-item', key: server.name },
+              h('div', { className: 'mcpa-import-item-head' },
+                h('span', { className: 'mcpa-import-item-name' }, server.name),
+                h('span', { className: 'mcpa-badge' }, server.transport === 'streamable-http' ? 'Streamable HTTP' : 'stdio'),
+                conflictSet.has(server.name) ? h('span', { className: 'mcpa-chip mcpa-chip--warn' }, t('importExisting')) : h('span', { className: 'mcpa-chip mcpa-chip--ok' }, t('importNew')),
+                server.enabled === false ? h('span', { className: 'mcpa-badge' }, t('serverDisabled')) : null,
+              ),
+              h('div', { className: 'mcpa-import-item-meta' }, h('span', { className: 'mcpa-mono' }, server.endpoint || '—'),
+                server.envKeys?.length || server.headerKeys?.length
+                  ? ` · ${t('importFields', { env: server.envKeys?.length ?? 0, headers: server.headerKeys?.length ?? 0 })}` : ''),
+              conflictSet.has(server.name) && mode === 'overwrite' ? h('div', { className: 'mcpa-import-item-warning' }, t('importOverwrite')) : null,
+              (server.warnings ?? []).map((warning, index) => h('div', { className: 'mcpa-import-item-warning', key: index }, warning)),
+            ))) : null,
+            conflicts.length > 0 && errors.length === 0 ? h('div', { className: 'mcpa-field', role: 'radiogroup', 'aria-label': t('importModeSkip') },
+              h('label', { className: 'mcpa-radio' },
+                h('input', { type: 'radio', name: 'mcpa-import-mode', checked: mode === 'skip', onChange: () => setMode('skip') }),
+                h('span', null, t('importModeSkip')),
+              ),
+              h('label', { className: 'mcpa-radio' },
+                h('input', { type: 'radio', name: 'mcpa-import-mode', checked: mode === 'overwrite', onChange: () => setMode('overwrite') }),
+                h('span', null, t('importModeOverwrite')),
+              ),
+              h('p', { className: 'mcpa-radio-hint' }, mode === 'skip' ? t('importConflictSkipHint') : t('importConflictOverwriteHint')),
+            ) : null,
+            (preview.warnings ?? []).length > 0 ? h('div', { className: 'mcpa-inline-error', role: 'note' },
+              h('div', null, t('importWarningsTitle', { count: preview.warnings.length })),
+              h('ul', { className: 'mcpa-import-errors', style: { color: 'var(--dsw-alias-state-warn-primary)' } }, preview.warnings.map((warning, index) => h('li', { key: index }, warning))),
+            ) : null,
+            h('p', { className: 'mcpa-field-hint' }, t('importCredentialHint')),
+            errors.length === 0 && servers.length > 0 && willChange <= 0
+              ? h('div', { className: 'mcpa-inline-error', role: 'status' }, t('importNoNew')) : null,
+          ) : null,
+          h('div', { className: 'mcpa-row-actions' },
+            h('button', { type: 'button', className: 'mcpa-btn', onClick: onClose, disabled: importing }, t('cancel')),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', disabled: !canImport || importing || parsing, onClick: submit },
+              importing ? t('importImporting') : (mode === 'overwrite' && conflicts.length > 0 ? t('importConfirmOverwrite') : t('importConfirm'))),
+          ),
+        ),
+      )
+    }
+
     /* ---------------------------------------------------------------- page */
     function ManagerPage(props) {
       const t = props.t
@@ -1089,6 +1312,7 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState(null)
       const [busy, setBusy] = useState({})
       const [editing, setEditing] = useState(null)
+      const [jsonOpen, setJsonOpen] = useState(false)
       const stateRef = useRef(null)
       stateRef.current = state
 
@@ -1365,7 +1589,10 @@ window.__ModuleLoader__.load({
             h('div', { className: 'mcpa-section' },
               h('div', { className: 'mcpa-section-head' },
                 h('h2', { className: 'mcpa-section-title' }, t('serversSummary', { count: state.servers.length })),
-                h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setEditing({ name: null }) }, `+ ${t('addServer')}`),
+                h('div', { className: 'mcpa-head-actions' },
+                  h('button', { type: 'button', className: 'mcpa-btn', onClick: () => setJsonOpen(true) }, t('importJson')),
+                  h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setEditing({ name: null }) }, `+ ${t('addServer')}`),
+                ),
               ),
               state.servers.length === 0
                 ? h('div', { className: 'mcpa-card' }, h('div', { className: 'mcpa-empty' },
@@ -1398,6 +1625,17 @@ window.__ModuleLoader__.load({
           onClose: () => setEditing(null),
           onSaved: () => { refresh(true) },
           notify,
+        }) : null,
+        jsonOpen ? h(JsonImportForm, {
+          t,
+          onClose: () => setJsonOpen(false),
+          onImported: (result) => {
+            const added = result.imported?.length ?? 0
+            const replaced = result.overwritten?.length ?? 0
+            const skipped = result.skipped?.length ?? 0
+            notify('ok', result.changed ? t('importResult', { added, overwritten: replaced, skipped }) : t('importAllSkipped'))
+            refresh(true)
+          },
         }) : null,
       )
     }
