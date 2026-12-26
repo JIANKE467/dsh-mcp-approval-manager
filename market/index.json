@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "title": {
+    "en": "MCP Manager by JIANKE467",
+    "zh": "MCP 管理器（JIANKE467）"
+  },
+  "description": {
+    "en": "Plugins published by JIANKE467.",
+    "zh": "JIANKE467 发布的 DSH 插件。"
+  },
+  "metadata": {
+    "categories": {
+      "tools": {
+        "title": {
+          "en": "Tools & capabilities",
+          "zh": "工具与能力"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-mcp-approval-manager",
+      "title": {
+        "en": "MCP Manager",
+        "zh": "MCP 管理器"
+      },
+      "description": {
+        "en": "Manage MCP servers and require a native permission prompt before each MCP tool call. Each tool has its own approval switch and optional prompt note; approvals are one-shot and sensitive arguments are hidden.",
+        "zh": "管理 MCP 服务，并为每个 MCP 工具单独开启调用前人工审批。权限提示写明操作对象、操作、用户交互与影响以及本次真实参数；一次批准只生效一次，敏感参数自动隐藏。"
+      },
+      "icon": "https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/icon.svg",
+      "author": "JIANKE467",
+      "homepage": "https://github.com/JIANKE467/dsh-mcp-approval-manager#readme",
+      "repository": {
+        "url": "https://github.com/JIANKE467/dsh-mcp-approval-manager"
+      },
+      "metadata": {
+        "category": "tools"
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798254919,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/JIANKE467/dsh-mcp-approval-manager",
+            "commit": "0d63cbd28396c4741ea94ec5756510aa4d515a58"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        }
+      ]
+    }
+  ]
+}
