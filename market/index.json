@@ -26,8 +26,8 @@
         "zh": "MCP 管理器"
       },
       "description": {
-        "en": "Manage MCP servers (including JSON import in mcpServers/servers style) and require a native permission prompt before each MCP tool call. Each tool has its own approval switch and optional prompt note; approvals are one-shot and sensitive arguments are hidden.",
-        "zh": "管理 MCP 服务（支持从 mcpServers/servers 风格 JSON 导入），并为每个 MCP 工具单独开启调用前人工审批。权限提示写明操作对象、操作、用户交互与影响以及本次真实参数；一次批准只生效一次，敏感参数自动隐藏。"
+        "en": "Manage MCP servers (including JSON import). A simple view with optional remembered advanced details, per-tool one-shot approval, friendly service names, clear permission prompts, and hidden sensitive arguments.",
+        "zh": "管理 MCP 服务（支持 JSON 导入），并为每个 MCP 工具单独开启调用前人工审批。界面有简洁视图与可记忆的高级选项；提示写明涉及内容、它会做什么、可能的影响与本次真实参数，一次批准只生效一次，敏感参数自动隐藏。"
       },
       "icon": "https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/icon.svg",
       "author": "JIANKE467",
@@ -39,6 +39,16 @@
         "category": "tools"
       },
       "versions": [
+        {
+          "version": "1.2.0",
+          "publishTimestamp": 1798333787,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
         {
           "version": "1.1.0",
           "publishTimestamp": 1798298117,
