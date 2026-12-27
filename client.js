@@ -239,6 +239,10 @@ window.__ModuleLoader__.load({
       copyDiagnostics: '复制诊断信息',
       diagnosticsCopied: '已复制诊断信息',
       onDemandBadge: '按需加载',
+      bulkOn: '全部每次先问我',
+      bulkOff: '全部直接使用',
+      bulkApprovalOn: '已将该服务的工具设为：每次先问我',
+      bulkApprovalOff: '已将该服务的工具设为：直接使用',
       authLinkHelp: '打不开？查看登录链接',
       copyLink: '复制链接',
       linkCopied: '已复制链接',
@@ -492,6 +496,10 @@ window.__ModuleLoader__.load({
       copyDiagnostics: 'Copy diagnostics',
       diagnosticsCopied: 'Diagnostics copied',
       onDemandBadge: 'On-demand',
+      bulkOn: 'Ask for all',
+      bulkOff: 'Use all directly',
+      bulkApprovalOn: 'All tools in this service now ask first',
+      bulkApprovalOff: 'All tools in this service now use directly',
       authLinkHelp: 'Page not opening? Show the login link',
       copyLink: 'Copy link',
       linkCopied: 'Link copied',
@@ -839,28 +847,30 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ParameterList({ tool, t, open }) {
+    function ParameterList({ tool, t, open, bare }) {
       const parameters = tool.parameters && typeof tool.parameters === 'object' ? tool.parameters : null
       const properties = parameters?.properties && typeof parameters.properties === 'object' ? parameters.properties : {}
       const keys = Object.keys(properties)
       if (keys.length === 0) return h('span', { className: 'mcpa-side-label' }, t('paramsNone'))
       const required = new Set(Array.isArray(parameters.required) ? parameters.required : [])
+      const list = h('ul', { className: 'mcpa-params-list' }, keys.map((key) => {
+        const prop = properties[key] && typeof properties[key] === 'object' ? properties[key] : {}
+        const type = typeof prop.type === 'string'
+          ? prop.type
+          : (Array.isArray(prop.enum) ? 'enum' : (prop.anyOf || prop.oneOf ? 'any' : ''))
+        return h('li', { key },
+          h('code', null, key),
+          type ? h('span', { className: 'mcpa-param-type' }, ` · ${type}`) : null,
+          required.has(key) ? h('span', { className: 'mcpa-param-req' }, ` · ${t('required')}`) : null,
+          typeof prop.description === 'string' && prop.description.length > 0
+            ? h('span', { className: 'mcpa-param-desc' }, ` — ${prop.description}`)
+            : null,
+        )
+      }))
+      if (bare) return list
       return h('details', { className: 'mcpa-params', open: open ? true : undefined },
         h('summary', { className: 'mcpa-params-summary' }, t('paramsCount', { count: keys.length })),
-        h('ul', { className: 'mcpa-params-list' }, keys.map((key) => {
-          const prop = properties[key] && typeof properties[key] === 'object' ? properties[key] : {}
-          const type = typeof prop.type === 'string'
-            ? prop.type
-            : (Array.isArray(prop.enum) ? 'enum' : (prop.anyOf || prop.oneOf ? 'any' : ''))
-          return h('li', { key },
-            h('code', null, key),
-            type ? h('span', { className: 'mcpa-param-type' }, ` · ${type}`) : null,
-            required.has(key) ? h('span', { className: 'mcpa-param-req' }, ` · ${t('required')}`) : null,
-            typeof prop.description === 'string' && prop.description.length > 0
-              ? h('span', { className: 'mcpa-param-desc' }, ` — ${prop.description}`)
-              : null,
-          )
-        })),
+        list,
       )
     }
 
@@ -958,7 +968,7 @@ window.__ModuleLoader__.load({
           serverLabel ? h('div', { className: 'mcpa-detail-row' },
             h('span', null, t('tabServers')), h('span', null, serverLabel)) : null,
           h('div', { className: 'mcpa-detail-row' },
-            h(ParameterList, { tool, t, open: advanced }),
+            h(ParameterList, { tool, t, bare: true }),
           ),
         ),
       )
@@ -1092,8 +1102,9 @@ window.__ModuleLoader__.load({
       const editButton = (label = t('editServer')) => server.editable !== false ? h('button', {
         type: 'button', className: 'mcpa-btn', disabled: anyBusy, onClick: () => callbacks.edit(server),
       }, label) : null
-      const disableButton = () => server.editable !== false ? h('button', {
-        type: 'button', className: 'mcpa-btn', disabled: anyBusy, onClick: () => callbacks.toggleServer(server),
+      const disableButton = (primary) => server.editable !== false ? h('button', {
+        type: 'button', className: `mcpa-btn${primary ? ' mcpa-btn-primary' : ''}`, disabled: anyBusy,
+        onClick: () => callbacks.toggleServer(server),
       }, busyKey('toggle') ? t('saving') : (server.enabled === false ? t('serverEnable') : t('serverDisable'))) : null
       const deleteButton = () => server.editable !== false ? h('button', {
         type: 'button', className: 'mcpa-btn mcpa-btn-danger', disabled: anyBusy, onClick: () => setDeleteOpen(true),
@@ -1147,7 +1158,7 @@ window.__ModuleLoader__.load({
         }, t('viewTools')) : null,
         failed ? restartButton(true) : null,
         failed ? editButton(t('checkSettings')) : null,
-        server.editable !== false && server.enabled === false ? disableButton() : null,
+        server.editable !== false && server.enabled === false ? disableButton(true) : null,
       )
 
       const advancedActions = h('div', { className: 'mcpa-server-actions' },
@@ -1155,7 +1166,7 @@ window.__ModuleLoader__.load({
           type: 'button', className: 'mcpa-btn',
           onClick: () => callbacks.viewTools(server),
         }, t('viewTools')) : null,
-        restartButton(false), probeButton(false), editButton(), disableButton(), deleteButton(),
+        restartButton(false), probeButton(false), editButton(), disableButton(false), deleteButton(),
       )
 
       const simpleMore = h('details', { className: 'mcpa-more' },
@@ -1164,7 +1175,7 @@ window.__ModuleLoader__.load({
           failed ? null : restartButton(false),
           failed ? null : probeButton(false),
           failed ? editButton() : null,
-          server.editable !== false && server.enabled !== false ? disableButton() : null,
+          server.editable !== false && server.enabled !== false ? disableButton(false) : null,
           deleteButton(),
         ),
       )
@@ -1883,6 +1894,19 @@ window.__ModuleLoader__.load({
         } catch (failure) { fail(failure) }
       }, [withBusy, notify, refresh, fail, t])
 
+      const bulkSet = useCallback(async (serverName, tools, enabled) => {
+        try {
+          await withBusy(`group:${serverName}`, async () => {
+            for (const tool of tools) {
+              if (Boolean(tool.approval) === enabled) continue
+              await runAction('setApproval', { toolName: tool.name, enabled })
+            }
+          })
+          notify('ok', enabled ? t('bulkApprovalOn') : t('bulkApprovalOff'))
+          await refresh(true)
+        } catch (failure) { fail(failure) }
+      }, [withBusy, notify, refresh, fail, t])
+
       const serverBusy = useCallback(async (server, key, operation) => {
         return withBusy(`server:${server.name}:${key}`, operation)
       }, [withBusy])
@@ -2075,6 +2099,18 @@ window.__ModuleLoader__.load({
                         advanced ? h('code', { className: 'mcpa-mono' }, serverName) : null,
                         h('span', { className: 'mcpa-group-meta' }, t('groupMeta', { tools: tools.length, enabled: groupEnabled })),
                       ),
+                      advanced ? h('div', { className: 'mcpa-row-actions', style: { marginTop: '0', marginBottom: '6px' } },
+                        h('button', {
+                          type: 'button', className: 'mcpa-btn',
+                          disabled: Boolean(busy[`group:${serverName}`]) || tools.every(tool => tool.approval),
+                          onClick: () => bulkSet(serverName, tools, true),
+                        }, t('bulkOn')),
+                        h('button', {
+                          type: 'button', className: 'mcpa-btn',
+                          disabled: Boolean(busy[`group:${serverName}`]) || tools.every(tool => !tool.approval),
+                          onClick: () => bulkSet(serverName, tools, false),
+                        }, t('bulkOff')),
+                      ) : null,
                       tools.map(tool => h(ToolRow, {
                         key: tool.name, tool, t, busy, advanced, serverLabel: groupLabel,
                         onToggle: toggleTool, onSaveNote: saveNote, onClearPolicy: clearPolicy,
