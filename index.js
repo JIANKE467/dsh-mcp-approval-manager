@@ -30,6 +30,25 @@ function messageOf(error) {
   return String(error)
 }
 
+/** Small sample values used only for the live permission-prompt preview. */
+function sampleArguments(parameters) {
+  const source = parameters && typeof parameters === 'object' ? parameters : {}
+  const properties = source.properties && typeof source.properties === 'object' ? source.properties : {}
+  const required = new Set(Array.isArray(source.required) ? source.required : [])
+  const keys = Object.keys(properties).sort((a, b) => Number(required.has(b)) - Number(required.has(a))).slice(0, 8)
+  const out = {}
+  for (const key of keys) {
+    const prop = properties[key] && typeof properties[key] === 'object' ? properties[key] : {}
+    const type = typeof prop.type === 'string' ? prop.type : (prop.enum ? 'enum' : 'string')
+    if (type === 'number' || type === 'integer') out[key] = 1
+    else if (type === 'boolean') out[key] = false
+    else if (type === 'array') out[key] = ['示例']
+    else if (type === 'object') out[key] = {}
+    else out[key] = `示例 ${key}`
+  }
+  return out
+}
+
 function resolveProfileDir(ctx) {
   if (typeof process.env.DSH_PROFILE_DIR === 'string' && process.env.DSH_PROFILE_DIR.length > 0) {
     return process.env.DSH_PROFILE_DIR
@@ -339,6 +358,7 @@ export function apply(ctx) {
       const config = serversConfig[view.name]
       servers.push({
         name: view.name,
+        displayName: store.getDisplayName(view.name) ?? '',
         configured: view.configured === true,
         editable: config !== undefined,
         status: view.status ?? { state: 'unknown' },
@@ -352,6 +372,7 @@ export function apply(ctx) {
       if (seen.has(name)) continue
       servers.push({
         name,
+        displayName: store.getDisplayName(name) ?? '',
         configured: true,
         editable: true,
         status: { state: 'unknown' },
@@ -404,7 +425,22 @@ export function apply(ctx) {
         const name = String(payload.name ?? '')
         const servers = readServers(ctx)
         if (!(name in servers)) throw new UserError(`未找到可编辑的 MCP 服务 ${name}`)
-        return { ok: true, name, config: servers[name] }
+        return { ok: true, name, displayName: store.getDisplayName(name) ?? '', config: servers[name] }
+      }
+      case 'previewNote': {
+        const toolName = String(payload.toolName ?? '')
+        const tool = collectMcpTools().find(candidate => candidate.name === toolName)
+        if (!tool) throw new UserError('该工具当前不在线，无法预览提示内容')
+        const identity = parseMcpToolName(toolName, knownServerNames(ctx))
+        const prompt = buildApprovalPrompt({
+          toolName,
+          description: typeof tool.description === 'string' ? tool.description : '',
+          args: sampleArguments(tool.parameters),
+          note: normalizeNote(payload.note),
+          serverNames: knownServerNames(ctx),
+          serverDisplayName: identity?.server ? store.getDisplayName(identity.server) : undefined,
+        })
+        return { ok: true, zh: prompt.zh, en: prompt.en }
       }
       case 'previewJsonImport': {
         const parsed = parseMcpImportJson(payload.json)
@@ -503,8 +539,19 @@ export function apply(ctx) {
             nextServers[name] = next
             return { ...current, servers: nextServers }
           })
+          const displayName = typeof payload.displayName === 'string' ? payload.displayName : ''
+          if (originalName !== undefined && originalName !== name) await store.setDisplayName(originalName, '')
+          await store.setDisplayName(name, displayName)
         })
         return { ok: true, name }
+      }
+      case 'setServerDisplayName': {
+        const name = String(payload.name ?? '')
+        await serialized(async () => {
+          if (!(name in readServers(ctx))) throw new UserError(`未找到可编辑的 MCP 服务 ${name}`)
+          await store.setDisplayName(name, typeof payload.displayName === 'string' ? payload.displayName : '')
+        })
+        return { ok: true }
       }
       case 'setServerEnabled': {
         const name = String(payload.name ?? '')
@@ -533,6 +580,7 @@ export function apply(ctx) {
             delete currentServers[name]
             return { ...current, servers: currentServers }
           })
+          await store.setDisplayName(name, '')
         })
         return { ok: true }
       }
@@ -656,12 +704,15 @@ export function apply(ctx) {
       if (sessionPolicy === undefined) sessionPolicy = approval?.config?.policy
       if (sessionPolicy === 'never') return decision
     }
+    const serverNames = knownServerNames(ctx)
+    const identity = parseMcpToolName(exec.name, serverNames)
     const displayReason = buildApprovalPrompt({
       toolName: exec.name,
       description: exec.definition?.description ?? '',
       args: exec.arguments,
       note: policy.note,
-      serverNames: knownServerNames(ctx),
+      serverNames,
+      serverDisplayName: identity?.server ? store.getDisplayName(identity.server) : undefined,
     })
     return {
       kind: 'ask',

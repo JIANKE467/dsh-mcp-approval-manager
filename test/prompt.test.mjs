@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   buildApprovalPrompt,
+  humanizeToolName,
   isSensitiveKey,
   parseMcpToolName,
   previewArguments,
@@ -69,15 +70,17 @@ test('prompt names object, action, interaction and arguments', () => {
     },
     serverNames: ['github'],
   })
-  assert.match(prompt.zh, /操作对象：acme\/demo 的 issue #42/)
-  assert.match(prompt.zh, /操作：以当前用户身份添加一条评论/)
-  assert.match(prompt.zh, /用户交互与影响：评论将公开发布到 GitHub/)
+  assert.match(prompt.zh, /AI 想使用工具「Create issue comment」/)
+  assert.match(prompt.zh, /涉及内容：acme\/demo 的 issue #42/)
+  assert.match(prompt.zh, /它会做什么：以当前用户身份添加一条评论/)
+  assert.match(prompt.zh, /可能的影响：评论将公开发布到 GitHub/)
   assert.match(prompt.zh, /本次参数：/)
   assert.match(prompt.zh, /仅允许本次调用/)
-  assert.match(prompt.en, /Object: acme\/demo 的 issue #42/)
+  assert.match(prompt.zh, /\n涉及内容：/)
+  assert.match(prompt.en, /What it involves: acme\/demo 的 issue #42/)
   assert.match(prompt.en, /This approval covers this call only/)
-  assert.ok(prompt.zh.includes('MCP 权限提示'))
-  assert.ok(prompt.en.includes('MCP permission prompt'))
+  assert.match(prompt.zh, /原始工具：create_issue_comment · 服务：github/)
+  assert.match(prompt.en, /Raw tool: create_issue_comment · Server: github/)
 })
 
 test('empty note falls back to description and an explicit impact warning', () => {
@@ -87,10 +90,25 @@ test('empty note falls back to description and an explicit impact warning', () =
     args: { path: '/tmp/demo.txt' },
     note: { object: '', action: '', interaction: '' },
   })
-  assert.match(prompt.zh, /操作对象：path=\/tmp\/demo\.txt/)
-  assert.match(prompt.zh, /操作：Read a file from disk\./)
-  assert.match(prompt.zh, /影响未配置，请核对工具说明与参数/)
-  assert.match(prompt.en, /Impact not configured; review the tool description and arguments\./)
+  assert.match(prompt.zh, /涉及内容：path=\/tmp\/demo\.txt/)
+  assert.match(prompt.zh, /它会做什么：Read a file from disk\./)
+  assert.match(prompt.zh, /⚠ 尚未填写影响说明，请核对下面的内容后再决定。/)
+  assert.match(prompt.en, /⚠ Impact has not been described — review the details below before deciding\./)
+})
+
+test('server display name and humanized tool name are used in the prompt', () => {
+  const prompt = buildApprovalPrompt({
+    toolName: 'mcp__files__write_note',
+    description: 'Write a note.',
+    args: { text: 'hello' },
+    note: {},
+    serverNames: ['files'],
+    serverDisplayName: '文件助手',
+  })
+  assert.match(prompt.zh, /AI 想使用工具「Write note」/)
+  assert.match(prompt.zh, /服务：文件助手/)
+  assert.equal(humanizeToolName('write_note'), 'Write note')
+  assert.equal(humanizeToolName('getHTTPStatus'), 'Get HTTP Status')
 })
 
 test('prompt never contains a raw secret value', () => {

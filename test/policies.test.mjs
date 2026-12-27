@@ -83,3 +83,21 @@ test('concurrent toggles serialize without losing updates', async (t) => {
   await reopened.ready
   assert.deepEqual(reopened.snapshot().map(r => r.name), ['mcp__s__a', 'mcp__s__b', 'mcp__s__c'])
 })
+
+test('server display names survive restarts and can be cleared', async (t) => {
+  const file = await tempFile(t)
+  const store = new PolicyStore(file)
+  await store.ready
+  assert.equal(store.getDisplayName('files'), undefined)
+  await store.setDisplayName('files', '  文件  助手  ')
+  assert.equal(store.getDisplayName('files'), '文件 助手')
+  await store.setApproval('mcp__files__read', true)
+
+  const reopened = new PolicyStore(file)
+  await reopened.ready
+  assert.equal(reopened.getDisplayName('files'), '文件 助手')
+  assert.equal(reopened.get('mcp__files__read').enabled, true)
+  await reopened.setDisplayName('files', '')
+  assert.equal(reopened.getDisplayName('files'), undefined)
+  assert.equal(reopened.get('mcp__files__read').enabled, true)
+})
