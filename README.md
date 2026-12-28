@@ -1,6 +1,10 @@
-# MCP 管理器（dsh-mcp-approval-manager）
+# MCP 权限管理器（dsh-mcp-approval-manager）
 
-为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 提供 MCP 服务管理与逐工具人工审批。
+顾名思义这个项目是mcp权限管理器+mcp连接器
+权限管理粒度是工具级别
+是为 [DeepSeek Harness] 制作的 MCP 服务管理与逐工具人工审批插件
+可以按工具设置直接放行/人工确认两种权限管理模式
+推荐危险权限人工审批，普通权限直接放行
 
 安装后，左侧会出现「MCP 管理器」入口。你可以连接、启停和测试 MCP 服务，并为每个 MCP 工具单独开启审批。开启后，AI 每次调用该工具前都会暂停并弹出 DSH 的「权限提示」，写明涉及内容、它会做什么、可能的影响以及本次真实参数；只有点击「允许一次」才会执行这一次，下次调用会重新询问。
 
