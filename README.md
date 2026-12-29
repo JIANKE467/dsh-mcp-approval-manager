@@ -69,7 +69,7 @@ AI 使用已开启审批的工具时，DSH 原生权限提示的内容大致如�
 
 ## 安装
 
-要求：DeepSeek Harness `^0.3.0-rc.4`（已在 0.3.0-rc.4 / macOS 上验证，Web 与 Desktop 均可使用）。
+要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（已在 0.3.0-rc.4、0.4.0-rc.1 / macOS 上验证，Web 与 Desktop 均可使用）。
 
 从 npm 安装（推荐）：
 
