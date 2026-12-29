@@ -97,7 +97,7 @@ async function classifyUrlResponse(url) {
           clientInfo: { name: 'dsh-mcp-approval-manager', version: '1.3.0' },
         },
       }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(20000),
     })
   } catch (error) {
     return { classification: 'unreachable', detail: truncateDetail(messageOf(error)) }
@@ -720,6 +720,12 @@ export function apply(ctx) {
         try { normalized = normalizeUrlInput(payload.url) } catch (error) { throw new UserError(messageOf(error)) }
         const host = ctx.get('mcpClientHost')
         if (!host || typeof host.probe !== 'function') throw new UserError('DSH MCP 客户端当前不可用')
+        const existingEntry = Object.entries(readServers(ctx)).find(([, candidate]) => (
+          candidate && candidate.transport === 'streamable-http' && candidate.url === normalized.url
+        ))
+        const existing = existingEntry
+          ? { name: existingEntry[0], displayName: store.getDisplayName(existingEntry[0]) ?? '' }
+          : undefined
         let config
         try {
           config = host.validate({
@@ -729,7 +735,7 @@ export function apply(ctx) {
         } catch (error) {
           throw new UserError(`网址无效：${messageOf(error)}`)
         }
-        const probed = await host.probe(config, { timeoutMs: 15000 })
+        const probed = await host.probe(config, { timeoutMs: 20000 })
         if (probed.ok) {
           return {
             ok: true, url: normalized.url, addedScheme: normalized.addedScheme,
@@ -739,12 +745,17 @@ export function apply(ctx) {
             truncated: probed.truncated === true,
             durationMs: probed.durationMs,
             suggestedName: suggestDisplayName(normalized.url, probed.serverInfo),
+            existing,
           }
         }
         const http = await classifyUrlResponse(normalized.url)
+        const classified = (http.classification === 'unreachable' || http.classification === 'failed')
+          && /requires authorization|HTTP 401/i.test(String(probed.message ?? ''))
+          ? 'auth-unknown'
+          : http.classification
         return {
           ok: true, url: normalized.url, addedScheme: normalized.addedScheme,
-          classification: http.classification,
+          classification: classified,
           statusCode: http.statusCode,
           detail: http.detail,
           message: probed.message,
@@ -752,6 +763,7 @@ export function apply(ctx) {
           durationMs: probed.durationMs,
           cleanupError: probed.cleanupError,
           suggestedName: suggestDisplayName(normalized.url, undefined),
+          existing,
         }
       }
       case 'addUrlServer': {
@@ -769,18 +781,35 @@ export function apply(ctx) {
             const candidate = servers[name]
             return candidate && candidate.transport === 'streamable-http' && candidate.url === url
           })
-          if (duplicate) throw new UserError(`这个网址已经添加为服务「${duplicate}」`)
           let name = 'url-1'
-          for (let index = 1; index < 100000; index++) {
-            name = `url-${index}`
-            if (!(name in servers)) break
+          if (duplicate) {
+            if (payload.useExisting !== true) throw new UserError(`这个网址已经添加为服务「${duplicate}」`)
+            name = duplicate
+          } else {
+            for (let index = 1; index < 100000; index++) {
+              name = `url-${index}`
+              if (!(name in servers)) break
+            }
           }
-          const next = { transport: 'streamable-http', url, headers: {}, enabled: true }
+          const previous = duplicate ? servers[duplicate] : undefined
+          const next = previous && typeof previous === 'object'
+            ? { ...previous, transport: 'streamable-http', url }
+            : { transport: 'streamable-http', url, headers: {}, enabled: true }
+          if (!next.headers || typeof next.headers !== 'object' || Array.isArray(next.headers)) next.headers = {}
+          if (kind === 'none') next.enabled = true
           let credentialRef
           if (kind === 'oauth') {
+            const hasAuthHeader = Object.keys(next.headers).some(key => key.toLowerCase() === 'authorization')
+            if (hasAuthHeader) {
+              throw new UserError('这个服务已经配置了 Authorization 请求头，不能同时使用网页登录。请先在「编辑 → 高级设置」里移除该请求头，或改用访问令牌。')
+            }
             next.enabled = false
-            next.oauth = { credentialKey: uniqueOAuthCredentialKey(servers, name) }
+            next.oauth = {
+              ...(previous?.oauth && typeof previous.oauth === 'object' ? previous.oauth : {}),
+              credentialKey: previous?.oauth?.credentialKey || uniqueOAuthCredentialKey(servers, name),
+            }
           } else if (kind === 'bearer' || kind === 'basic') {
+            delete next.oauth
             const credentials = ctx.get('credentials')
             if (!credentials || typeof credentials.set !== 'function') {
               throw new UserError('DSH 凭据服务不可用，无法保存访问令牌')
@@ -816,14 +845,17 @@ export function apply(ctx) {
               nextServers[name] = next
               return { ...current, servers: nextServers }
             })
-            await store.setDisplayName(name, displayName || suggestDisplayName(url, undefined))
+            const resolvedDisplayName = displayName
+              || (duplicate ? (store.getDisplayName(name) ?? '') : '')
+              || suggestDisplayName(url, undefined)
+            await store.setDisplayName(name, resolvedDisplayName)
+            outcome = { ok: true, name, displayName: resolvedDisplayName, auth: kind }
           } catch (error) {
             if (credentialRef) {
               try { await ctx.get('credentials')?.unset?.(credentialRef) } catch { /* ignore */ }
             }
             throw error
           }
-          outcome = { ok: true, name, displayName: displayName || suggestDisplayName(url, undefined), auth: kind }
         })
         return outcome
       }

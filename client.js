@@ -274,6 +274,7 @@ window.__ModuleLoader__.load({
       urlOAuthCancelled: '已取消登录。这个服务已保存为暂停状态，之后可以在服务卡片上重新登录。',
       urlSuggestHint: '显示名可以以后再改。',
       urlAuthNote: '仅做一次连接检测，不会调用任何工具。',
+      urlExistingServer: '这个网址已经是服务「{name}」。继续会在原来的服务上更新设置。',
       addChoicePaste: '粘贴配置',
       addChoicePasteHint: '朋友或服务提供方给了你一段 {…} 配置时选这个。',
       addChoiceFile: '选择 .json 文件',
@@ -583,6 +584,7 @@ window.__ModuleLoader__.load({
       urlOAuthCancelled: 'Login cancelled. The service is saved as paused; you can log in again from its card later.',
       urlSuggestHint: 'You can change the display name later.',
       urlAuthNote: 'Only a connection check — no tool is called.',
+      urlExistingServer: 'This URL is already the service “{name}”. Continuing updates that existing service.',
       addChoicePaste: 'Paste configuration',
       addChoicePasteHint: 'Choose this when you were given a {…} configuration.',
       addChoiceFile: 'Choose a .json file',
@@ -1790,7 +1792,7 @@ window.__ModuleLoader__.load({
           const data = await runAction('probeUrl', { url: urlText })
           if (!alive.current) return
           setResult(data)
-          setDisplayName(data.suggestedName || '')
+          setDisplayName(data.existing?.displayName || data.suggestedName || '')
           const cls = data.classification
           setMethod(cls === 'bearer' ? 'token' : cls === 'basic' ? 'basic' : 'oauth')
           setPhase('result')
@@ -1811,6 +1813,7 @@ window.__ModuleLoader__.load({
         try {
           const added = await runAction('addUrlServer', {
             url: result.url, displayName: displayName.trim(), auth: { kind: 'none' },
+            useExisting: Boolean(result.existing),
           })
           succeed(added)
         } catch (failure) {
@@ -1826,6 +1829,7 @@ window.__ModuleLoader__.load({
           const added = await runAction('addUrlServer', {
             url: result.url, displayName: displayName.trim(),
             auth: { kind: 'bearer', token, headerName: headerName.trim(), prefix: prefix.trim() },
+            useExisting: Boolean(result.existing),
           })
           succeed(added)
         } catch (failure) {
@@ -1842,6 +1846,7 @@ window.__ModuleLoader__.load({
           const added = await runAction('addUrlServer', {
             url: result.url, displayName: displayName.trim(),
             auth: { kind: 'basic', username, password },
+            useExisting: Boolean(result.existing),
           })
           succeed(added)
         } catch (failure) {
@@ -1851,7 +1856,7 @@ window.__ModuleLoader__.load({
       }
 
       const pollOAuth = async (name, label) => {
-        for (let i = 0; i < 80; i++) {
+        for (let i = 0; i < 400; i++) {
           await new Promise(resolve => setTimeout(resolve, 1500))
           if (!alive.current) return
           let data
@@ -1885,6 +1890,7 @@ window.__ModuleLoader__.load({
           if (!target) {
             target = await runAction('addUrlServer', {
               url: result.url, displayName: displayName.trim(), auth: { kind: 'oauth' },
+              useExisting: Boolean(result.existing),
             })
             if (!alive.current) return
             setSaved(target)
@@ -1973,6 +1979,7 @@ window.__ModuleLoader__.load({
         )
       } else if (phase === 'result' && result) {
         content = h(React.Fragment, null,
+          result.existing ? h('div', { className: 'mcpa-preview' }, t('urlExistingServer', { name: result.existing.displayName || result.existing.name })) : null,
           success ? h(React.Fragment, null,
             h('div', { className: 'mcpa-preview' }, t('urlReady')),
             h('p', { className: 'mcpa-field-hint' },
