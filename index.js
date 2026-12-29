@@ -8,6 +8,7 @@
  *   and the ConfigEditor for the `servers` map so there is one source of truth.
  */
 
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { PolicyStore } from './lib/policies.js'
 import {
@@ -16,6 +17,13 @@ import {
   parseMcpToolName,
 } from './lib/prompt.js'
 import { DSH_SERVER_FIELDS, parseMcpImportJson } from './lib/json-import.js'
+import {
+  isOAuthProtectedResource,
+  normalizeUrlInput,
+  oauthMetadataCandidates,
+  parseWwwAuthenticate,
+  suggestDisplayName,
+} from './lib/url-auth.js'
 
 const PLUGIN_ID = 'mcp-approval-manager'
 const API_BASE = `/${PLUGIN_ID}/api`
@@ -47,6 +55,98 @@ function sampleArguments(parameters) {
     else out[key] = `示例 ${key}`
   }
   return out
+}
+
+function truncateDetail(value, max = 1200) {
+  const text = String(value ?? '')
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+}
+
+async function discoverOAuthProtectedResource(url, challenge) {
+  for (const candidate of oauthMetadataCandidates(url, challenge)) {
+    try {
+      const response = await fetch(candidate, {
+        headers: { accept: 'application/json' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(4000),
+      })
+      if (!response.ok) continue
+      const document = await response.json().catch(() => undefined)
+      if (isOAuthProtectedResource(document)) return true
+    } catch { /* try the next candidate */ }
+  }
+  return false
+}
+
+/**
+ * One unauthenticated MCP initialize request, only to read the HTTP status and
+ * WWW-Authenticate challenge. No tool is called and nothing is saved.
+ * @returns {{ classification: string, statusCode?: number, detail?: string }}
+ */
+async function classifyUrlResponse(url) {
+  let response
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({
+        jsonrpc: '2.0', id: 1, method: 'initialize',
+        params: {
+          protocolVersion: '2025-06-18', capabilities: {},
+          clientInfo: { name: 'dsh-mcp-approval-manager', version: '1.3.0' },
+        },
+      }),
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch (error) {
+    return { classification: 'unreachable', detail: truncateDetail(messageOf(error)) }
+  }
+  const statusCode = response.status
+  const challenge = response.headers.get('www-authenticate') || ''
+  let bodyText = ''
+  try { bodyText = (await response.text()).slice(0, 4000) } catch { /* ignore */ }
+  const detail = truncateDetail([`HTTP ${statusCode}`, challenge, bodyText.slice(0, 500)].filter(Boolean).join('\n'))
+  if (statusCode === 401) {
+    const parsed = parseWwwAuthenticate(challenge)
+    if (parsed.schemes.includes('bearer')) {
+      const oauth = await discoverOAuthProtectedResource(url, challenge)
+      return { classification: oauth ? 'oauth' : 'bearer', statusCode, detail }
+    }
+    if (parsed.schemes.includes('basic')) return { classification: 'basic', statusCode, detail }
+    return { classification: 'auth-unknown', statusCode, detail }
+  }
+  if (statusCode === 403) return { classification: 'forbidden', statusCode, detail }
+  if (statusCode === 404) return { classification: 'not-found', statusCode, detail }
+  if (statusCode === 400 || statusCode === 406 || statusCode === 415) {
+    return { classification: /auth|token|unauthor/i.test(bodyText) ? 'auth-unknown' : 'not-mcp', statusCode, detail }
+  }
+  return { classification: 'failed', statusCode, detail }
+}
+
+function uniqueOAuthCredentialKey(servers, name) {
+  const slug = String(name).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '') || 'server'
+  const taken = new Set(Object.values(servers).map(entry => entry?.oauth?.credentialKey).filter(Boolean))
+  for (let attempt = 1; attempt < 100; attempt++) {
+    const key = `mcp-client/${slug}${attempt === 1 ? '' : `-${attempt}`}`
+    if (!taken.has(key)) return key
+  }
+  return `mcp-client/${slug}-${Date.now().toString(36)}`
+}
+
+function newTokenCredentialRef(name) {
+  const stem = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'SERVER'
+  return `MCP_APPROVAL_${stem}_${randomBytes(3).toString('hex').toUpperCase()}`
+}
+
+function tokenRefsOf(entry) {
+  const refs = new Set()
+  let text = ''
+  try { text = JSON.stringify(entry ?? {}) } catch { return refs }
+  for (const match of text.matchAll(/\$\{credential:([A-Za-z_][A-Za-z0-9_]*)\}/g)) {
+    if (match[1].startsWith('MCP_APPROVAL_')) refs.add(match[1])
+  }
+  return refs
 }
 
 function resolveProfileDir(ctx) {
@@ -575,12 +675,19 @@ export function apply(ctx) {
           const { editor, entry } = getEditor()
           const servers = readServers(ctx)
           if (!(name in servers)) throw new UserError(`未找到可编辑的 MCP 服务 ${name}`)
+          const previous = servers[name]
           await editor.edit(entry, (current) => {
             const currentServers = { ...(current.servers ?? {}) }
             delete currentServers[name]
             return { ...current, servers: currentServers }
           })
           await store.setDisplayName(name, '')
+          const credentials = ctx.get('credentials')
+          if (credentials && typeof credentials.unset === 'function') {
+            for (const ref of tokenRefsOf(previous)) {
+              try { await credentials.unset(ref) } catch { /* ignore */ }
+            }
+          }
         })
         return { ok: true }
       }
@@ -607,6 +714,118 @@ export function apply(ctx) {
             cleanupError: typeof result.cleanupError === 'string' ? result.cleanupError : undefined,
           },
         }
+      }
+      case 'probeUrl': {
+        let normalized
+        try { normalized = normalizeUrlInput(payload.url) } catch (error) { throw new UserError(messageOf(error)) }
+        const host = ctx.get('mcpClientHost')
+        if (!host || typeof host.probe !== 'function') throw new UserError('DSH MCP 客户端当前不可用')
+        let config
+        try {
+          config = host.validate({
+            serverName: 'url-probe', transport: 'streamable-http', url: normalized.url,
+            failOnStartupError: false, expandTemplates: true, startupTimeoutMs: 30000, toolLoading: 'eager',
+          }, ['servers', 'url-probe'])
+        } catch (error) {
+          throw new UserError(`网址无效：${messageOf(error)}`)
+        }
+        const probed = await host.probe(config, { timeoutMs: 15000 })
+        if (probed.ok) {
+          return {
+            ok: true, url: normalized.url, addedScheme: normalized.addedScheme,
+            classification: 'none',
+            serverInfo: probed.serverInfo,
+            toolCount: Array.isArray(probed.toolNames) ? probed.toolNames.length : 0,
+            truncated: probed.truncated === true,
+            durationMs: probed.durationMs,
+            suggestedName: suggestDisplayName(normalized.url, probed.serverInfo),
+          }
+        }
+        const http = await classifyUrlResponse(normalized.url)
+        return {
+          ok: true, url: normalized.url, addedScheme: normalized.addedScheme,
+          classification: http.classification,
+          statusCode: http.statusCode,
+          detail: http.detail,
+          message: probed.message,
+          stage: probed.stage,
+          durationMs: probed.durationMs,
+          cleanupError: probed.cleanupError,
+          suggestedName: suggestDisplayName(normalized.url, undefined),
+        }
+      }
+      case 'addUrlServer': {
+        let normalized
+        try { normalized = normalizeUrlInput(payload.url) } catch (error) { throw new UserError(messageOf(error)) }
+        const url = normalized.url
+        const auth = payload.auth && typeof payload.auth === 'object' ? payload.auth : {}
+        const kind = ['oauth', 'bearer', 'basic'].includes(auth.kind) ? auth.kind : 'none'
+        const displayName = typeof payload.displayName === 'string' ? payload.displayName.trim().slice(0, 60) : ''
+        let outcome
+        await serialized(async () => {
+          const { editor, entry } = getEditor()
+          const servers = readServers(ctx)
+          const duplicate = Object.keys(servers).find(name => {
+            const candidate = servers[name]
+            return candidate && candidate.transport === 'streamable-http' && candidate.url === url
+          })
+          if (duplicate) throw new UserError(`这个网址已经添加为服务「${duplicate}」`)
+          let name = 'url-1'
+          for (let index = 1; index < 100000; index++) {
+            name = `url-${index}`
+            if (!(name in servers)) break
+          }
+          const next = { transport: 'streamable-http', url, headers: {}, enabled: true }
+          let credentialRef
+          if (kind === 'oauth') {
+            next.enabled = false
+            next.oauth = { credentialKey: uniqueOAuthCredentialKey(servers, name) }
+          } else if (kind === 'bearer' || kind === 'basic') {
+            const credentials = ctx.get('credentials')
+            if (!credentials || typeof credentials.set !== 'function') {
+              throw new UserError('DSH 凭据服务不可用，无法保存访问令牌')
+            }
+            let secret
+            let headerName = 'Authorization'
+            let prefix = 'Basic'
+            if (kind === 'bearer') {
+              const token = typeof auth.token === 'string' ? auth.token.trim().replace(/^Bearer\s+/i, '') : ''
+              if (!token) throw new UserError('请输入访问令牌')
+              secret = token
+              prefix = typeof auth.prefix === 'string' ? auth.prefix.trim() : 'Bearer'
+              if (typeof auth.headerName === 'string' && auth.headerName.trim()) headerName = auth.headerName.trim()
+            } else {
+              const username = typeof auth.username === 'string' ? auth.username : ''
+              const password = typeof auth.password === 'string' ? auth.password : ''
+              if (!username) throw new UserError('请输入用户名')
+              if (username.includes(':')) throw new UserError('用户名不能包含冒号')
+              if (!password) throw new UserError('请输入密码')
+              secret = Buffer.from(`${username}:${password}`, 'utf8').toString('base64')
+            }
+            if (!/^[A-Za-z0-9-]+$/.test(headerName)) throw new UserError('请求头名称无效')
+            credentialRef = newTokenCredentialRef(name)
+            await credentials.set(credentialRef, secret)
+            next.headers[headerName] = prefix
+              ? `${prefix} \${credential:${credentialRef}}`
+              : `\${credential:${credentialRef}}`
+          }
+          try {
+            validateServerEntry(ctx, name, next)
+            await editor.edit(entry, (current) => {
+              const nextServers = { ...(current.servers ?? {}) }
+              nextServers[name] = next
+              return { ...current, servers: nextServers }
+            })
+            await store.setDisplayName(name, displayName || suggestDisplayName(url, undefined))
+          } catch (error) {
+            if (credentialRef) {
+              try { await ctx.get('credentials')?.unset?.(credentialRef) } catch { /* ignore */ }
+            }
+            throw error
+          }
+          outcome = { ok: true, name, displayName: displayName || suggestDisplayName(url, undefined), auth: kind }
+        })
+        return outcome
       }
       case 'startAuthorization': {
         const manager = ctx.get('mcpManager')

@@ -221,7 +221,59 @@ window.__ModuleLoader__.load({
       notePreviewLoading: '正在生成预览…',
       notePreviewError: '无法生成预览：{message}',
       addChoiceTitle: '怎么添加服务？',
-      addChoiceHint: '推荐使用服务提供方给你的 JSON 配置。也可以手动填写命令或网址。',
+      addChoiceHint: '推荐直接输入服务网址；也可以粘贴配置、选择文件或手动设置。',
+      addChoiceUrl: '输入网址连接',
+      addChoiceUrlHint: '只需粘贴 MCP 服务的网址，自动检测是否可用、是否需要登录。',
+      urlTitle: '输入网址连接 MCP 服务',
+      urlHint: '粘贴服务的 Streamable HTTP 网址，例如 https://example.com/mcp。',
+      urlLabel: '服务网址',
+      urlCheck: '检测连接',
+      urlChecking: '正在检测…',
+      urlCheckingHint: '正在检查这个网址，判断是否需要登录…',
+      urlNeedLogin: '这个服务需要登录',
+      urlNeedLoginHint: '登录后才能使用它提供的工具。请选择登录方式：',
+      urlChooseMethod: '选择登录方式',
+      urlMethodOAuth: '用浏览器登录',
+      urlMethodOAuthHint: '推荐。会打开浏览器，完成后自动回到这里。',
+      urlMethodToken: '我有访问令牌',
+      urlMethodTokenHint: '输入访问令牌或 API Key。',
+      urlMethodBasic: '用户名和密码',
+      urlMethodBasicHint: '输入服务要求的账号和密码。',
+      urlToken: '访问令牌',
+      urlTokenPlaceholder: '粘贴访问令牌',
+      urlTokenHint: '只发送到你刚才输入的网址；保存到 DSH 凭据中，之后不会再次显示。',
+      urlAdvancedHeader: '自定义请求头（通常不用改）',
+      urlHeaderName: '请求头名称',
+      urlHeaderPrefix: '前缀',
+      urlHeaderDefaultHint: '默认使用 Authorization: Bearer。',
+      urlUsername: '用户名',
+      urlPassword: '密码',
+      urlDisplayName: '服务显示名',
+      urlDisplayNamePlaceholder: '例如：Example MCP',
+      urlConnect: '连接',
+      urlVerifyConnect: '验证并连接',
+      urlReady: '这个网址可以直接连接。',
+      urlReadyDetail: '{name} · 发现 {count} 个工具',
+      urlFailedTitle: '没连上',
+      urlFailedNotMcp: '这个网址不像 MCP 服务地址。请确认是否要带上路径（例如 /mcp）。',
+      urlFailedForbidden: '服务拒绝了访问。可能需要令牌，或这个地址不允许你使用。',
+      urlFailedUnreachable: '无法访问这个网址。请检查网址、网络，或服务是否已启动。',
+      urlFailedGeneral: '连接失败。',
+      urlFailedAuthUnknown: '这个服务要求认证，但没能自动识别方式。请选择一种方式试试。',
+      urlDetails: '查看详情',
+      urlRetry: '再试一次',
+      urlBack: '改网址',
+      urlManualFallback: '改用手动设置',
+      urlOAuthStarting: '正在打开浏览器登录页…',
+      urlOAuthWaiting: '请在浏览器中完成登录，完成后会自动回到这里。',
+      urlOAuthLink: '如果浏览器没有打开，点这里',
+      urlOAuthCancel: '取消登录',
+      urlOAuthSuccess: '登录成功，正在连接…',
+      urlOAuthTimeout: '还没有完成登录。可以在浏览器里继续，或稍后在服务卡片上点「去登录」。',
+      urlOAuthFailed: '登录失败：{message}',
+      urlOAuthCancelled: '已取消登录。这个服务已保存为暂停状态，之后可以在服务卡片上重新登录。',
+      urlSuggestHint: '显示名可以以后再改。',
+      urlAuthNote: '仅做一次连接检测，不会调用任何工具。',
       addChoicePaste: '粘贴配置',
       addChoicePasteHint: '朋友或服务提供方给了你一段 {…} 配置时选这个。',
       addChoiceFile: '选择 .json 文件',
@@ -478,7 +530,59 @@ window.__ModuleLoader__.load({
       notePreviewLoading: 'Building preview…',
       notePreviewError: 'Could not build preview: {message}',
       addChoiceTitle: 'How would you like to add a service?',
-      addChoiceHint: 'The JSON configuration from the service provider is recommended. You can also enter a command or URL manually.',
+      addChoiceHint: 'Paste the service URL — the recommended way. You can also paste configuration, choose a file, or set up manually.',
+      addChoiceUrl: 'Connect by URL',
+      addChoiceUrlHint: 'Just paste the MCP service URL — it checks availability and whether you need to sign in.',
+      urlTitle: 'Connect to an MCP service by URL',
+      urlHint: 'Paste the service’s Streamable HTTP URL, e.g. https://example.com/mcp.',
+      urlLabel: 'Service URL',
+      urlCheck: 'Check connection',
+      urlChecking: 'Checking…',
+      urlCheckingHint: 'Checking the URL and whether it needs a sign-in…',
+      urlNeedLogin: 'This service needs a sign-in',
+      urlNeedLoginHint: 'You need to sign in before using its tools. Choose how to sign in:',
+      urlChooseMethod: 'Choose a sign-in method',
+      urlMethodOAuth: 'Sign in with a browser',
+      urlMethodOAuthHint: 'Recommended. Opens a browser and returns here when done.',
+      urlMethodToken: 'I have an access token',
+      urlMethodTokenHint: 'Enter an access token or API key.',
+      urlMethodBasic: 'Username and password',
+      urlMethodBasicHint: 'Enter the account and password the service asks for.',
+      urlToken: 'Access token',
+      urlTokenPlaceholder: 'Paste the access token',
+      urlTokenHint: 'It is only sent to the URL you entered; saved in DSH credentials and never shown again.',
+      urlAdvancedHeader: 'Custom header (usually unchanged)',
+      urlHeaderName: 'Header name',
+      urlHeaderPrefix: 'Prefix',
+      urlHeaderDefaultHint: 'Default: Authorization: Bearer.',
+      urlUsername: 'Username',
+      urlPassword: 'Password',
+      urlDisplayName: 'Service display name',
+      urlDisplayNamePlaceholder: 'e.g. Example MCP',
+      urlConnect: 'Connect',
+      urlVerifyConnect: 'Verify & connect',
+      urlReady: 'This URL can be connected right away.',
+      urlReadyDetail: '{name} · found {count} tools',
+      urlFailedTitle: 'Could not connect',
+      urlFailedNotMcp: 'This URL does not look like an MCP service. Check whether a path (such as /mcp) is needed.',
+      urlFailedForbidden: 'The service refused access. It may need a token, or this URL may not be allowed for you.',
+      urlFailedUnreachable: 'Could not reach this URL. Check the address, network, and whether the service is running.',
+      urlFailedGeneral: 'Connection failed.',
+      urlFailedAuthUnknown: 'This service requires authentication, but the method could not be detected. Try one of the methods.',
+      urlDetails: 'View details',
+      urlRetry: 'Try again',
+      urlBack: 'Change URL',
+      urlManualFallback: 'Set up manually instead',
+      urlOAuthStarting: 'Opening the browser login page…',
+      urlOAuthWaiting: 'Finish signing in in your browser; you will return here automatically.',
+      urlOAuthLink: 'Browser did not open? Open the login page',
+      urlOAuthCancel: 'Cancel login',
+      urlOAuthSuccess: 'Signed in. Connecting…',
+      urlOAuthTimeout: 'Sign-in is not finished. Continue in the browser, or use “Log in” on the service card later.',
+      urlOAuthFailed: 'Login failed: {message}',
+      urlOAuthCancelled: 'Login cancelled. The service is saved as paused; you can log in again from its card later.',
+      urlSuggestHint: 'You can change the display name later.',
+      urlAuthNote: 'Only a connection check — no tool is called.',
       addChoicePaste: 'Paste configuration',
       addChoicePasteHint: 'Choose this when you were given a {…} configuration.',
       addChoiceFile: 'Choose a .json file',
@@ -1324,9 +1428,9 @@ window.__ModuleLoader__.load({
       return `service-${Date.now()}`
     }
 
-    function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport }) {
+    function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport, onOpenUrl, startDirect }) {
       const editing = typeof initialName === 'string' && initialName.length > 0
-      const [direct, setDirect] = useState(Boolean(advanced) || editing)
+      const [direct, setDirect] = useState(Boolean(advanced) || editing || startDirect === true)
       const [loading, setLoading] = useState(editing)
       const [loadError, setLoadError] = useState('')
       const [name, setName] = useState(initialName ?? '')
@@ -1463,8 +1567,12 @@ window.__ModuleLoader__.load({
             ),
             h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('addChoiceHint')),
             h('div', { className: 'mcpa-choice-list' },
-              h('button', { type: 'button', className: 'mcpa-choice mcpa-choice-primary', onClick: () => onOpenImport('') },
-                h('div', { className: 'mcpa-choice-title' }, t('addChoicePaste'), h('span', { className: 'mcpa-recommend' }, t('recommend'))),
+              h('button', { type: 'button', className: 'mcpa-choice mcpa-choice-primary', onClick: onOpenUrl },
+                h('div', { className: 'mcpa-choice-title' }, t('addChoiceUrl'), h('span', { className: 'mcpa-recommend' }, t('recommend'))),
+                h('div', { className: 'mcpa-choice-desc' }, t('addChoiceUrlHint')),
+              ),
+              h('button', { type: 'button', className: 'mcpa-choice', onClick: () => onOpenImport('') },
+                h('div', { className: 'mcpa-choice-title' }, t('addChoicePaste')),
                 h('div', { className: 'mcpa-choice-desc' }, t('addChoicePasteHint')),
               ),
               h('button', { type: 'button', className: 'mcpa-choice', onClick: () => fileRef.current?.click() },
@@ -1640,6 +1748,344 @@ window.__ModuleLoader__.load({
       return runAction('getServer', { name })
     }
 
+    function UrlConnectForm({ t, onClose, onConnected, onManual, advanced }) {
+      const [urlText, setUrlText] = useState('')
+      const [phase, setPhase] = useState('input')
+      const [result, setResult] = useState(null)
+      const [error, setError] = useState('')
+      const [method, setMethod] = useState('oauth')
+      const [token, setToken] = useState('')
+      const [headerName, setHeaderName] = useState('Authorization')
+      const [prefix, setPrefix] = useState('Bearer')
+      const [username, setUsername] = useState('')
+      const [password, setPassword] = useState('')
+      const [displayName, setDisplayName] = useState('')
+      const [saved, setSaved] = useState(null)
+      const [oauth, setOauth] = useState(null)
+      const [oauthMessage, setOauthMessage] = useState('')
+      const alive = useRef(true)
+
+      useEffect(() => {
+        alive.current = true
+        return () => { alive.current = false }
+      }, [])
+
+      useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === 'Escape' && phase !== 'checking' && phase !== 'saving') {
+            event.stopPropagation(); onClose()
+          }
+        }
+        document.addEventListener('keydown', onKey, true)
+        return () => document.removeEventListener('keydown', onKey, true)
+      }, [phase, onClose])
+
+      const reset = () => {
+        setResult(null); setError(''); setOauth(null); setOauthMessage(''); setPhase('input')
+      }
+
+      const check = async () => {
+        setError(''); setResult(null); setSaved(null); setPhase('checking')
+        try {
+          const data = await runAction('probeUrl', { url: urlText })
+          if (!alive.current) return
+          setResult(data)
+          setDisplayName(data.suggestedName || '')
+          const cls = data.classification
+          setMethod(cls === 'bearer' ? 'token' : cls === 'basic' ? 'basic' : 'oauth')
+          setPhase('result')
+        } catch (failure) {
+          if (!alive.current) return
+          setError(messageOf(failure)); setPhase('input')
+        }
+      }
+
+      const succeed = (added) => {
+        if (!alive.current) return
+        onConnected({ name: added.name, displayName: added.displayName })
+        onClose()
+      }
+
+      const connectNone = async () => {
+        setError(''); setPhase('saving')
+        try {
+          const added = await runAction('addUrlServer', {
+            url: result.url, displayName: displayName.trim(), auth: { kind: 'none' },
+          })
+          succeed(added)
+        } catch (failure) {
+          if (!alive.current) return
+          setError(messageOf(failure)); setPhase('result')
+        }
+      }
+
+      const connectToken = async () => {
+        if (!token.trim()) { setError(t('urlTokenPlaceholder')); return }
+        setError(''); setPhase('saving')
+        try {
+          const added = await runAction('addUrlServer', {
+            url: result.url, displayName: displayName.trim(),
+            auth: { kind: 'bearer', token, headerName: headerName.trim(), prefix: prefix.trim() },
+          })
+          succeed(added)
+        } catch (failure) {
+          if (!alive.current) return
+          setError(messageOf(failure)); setPhase('result')
+        }
+      }
+
+      const connectBasic = async () => {
+        if (!username) { setError(t('urlUsername')); return }
+        if (!password) { setError(t('urlPassword')); return }
+        setError(''); setPhase('saving')
+        try {
+          const added = await runAction('addUrlServer', {
+            url: result.url, displayName: displayName.trim(),
+            auth: { kind: 'basic', username, password },
+          })
+          succeed(added)
+        } catch (failure) {
+          if (!alive.current) return
+          setError(messageOf(failure)); setPhase('result')
+        }
+      }
+
+      const pollOAuth = async (name, label) => {
+        for (let i = 0; i < 80; i++) {
+          await new Promise(resolve => setTimeout(resolve, 1500))
+          if (!alive.current) return
+          let data
+          try { data = await readState() } catch { continue }
+          if (!alive.current) return
+          const server = data.servers.find(candidate => candidate.name === name)
+          const auth = server && server.authorization
+          if (auth && auth.phase === 'authorized') {
+            setOauthMessage(t('urlOAuthSuccess'))
+            try { await runAction('setServerEnabled', { name, enabled: true }) } catch { /* connection state is visible on the card */ }
+            if (!alive.current) return
+            onConnected({ name, displayName: label })
+            onClose()
+            return
+          }
+          if (auth && (auth.phase === 'failed' || auth.phase === 'cancelled')) {
+            setOauthMessage(auth.phase === 'failed'
+              ? t('urlOAuthFailed', { message: auth.lastError || '' })
+              : t('urlOAuthCancelled'))
+            setPhase('result')
+            return
+          }
+        }
+        if (alive.current) { setOauthMessage(t('urlOAuthTimeout')); setPhase('result') }
+      }
+
+      const startOAuth = async () => {
+        setError(''); setOauthMessage(''); setPhase('saving')
+        try {
+          let target = saved
+          if (!target) {
+            target = await runAction('addUrlServer', {
+              url: result.url, displayName: displayName.trim(), auth: { kind: 'oauth' },
+            })
+            if (!alive.current) return
+            setSaved(target)
+          }
+          const response = await runAction('startAuthorization', { name: target.name })
+          if (!alive.current) return
+          setOauth({ name: target.name, displayName: target.displayName, attempt: response.authorization })
+          setOauthMessage(t('urlOAuthWaiting'))
+          setPhase('oauth')
+          pollOAuth(target.name, target.displayName)
+        } catch (failure) {
+          if (!alive.current) return
+          setError(messageOf(failure)); setPhase('result')
+        }
+      }
+
+      const cancelOAuth = async () => {
+        try {
+          const id = oauth?.attempt?.id
+          if (id) await runAction('cancelAuthorization', { name: oauth.name, id })
+        } catch { /* ignore */ }
+        if (!alive.current) return
+        setOauth(null)
+        setOauthMessage(t('urlOAuthCancelled'))
+        setPhase('result')
+      }
+
+      const cls = result?.classification ?? ''
+      const success = cls === 'none'
+      const needsAuth = cls === 'oauth' || cls === 'bearer' || cls === 'basic' || cls === 'auth-unknown'
+      const methods = cls === 'basic' ? ['basic', 'token'] : cls === 'bearer' ? ['token', 'oauth'] : ['oauth', 'token']
+      const methodLabel = value => value === 'oauth' ? t('urlMethodOAuth') : value === 'basic' ? t('urlMethodBasic') : t('urlMethodToken')
+      const methodHint = value => value === 'oauth' ? t('urlMethodOAuthHint') : value === 'basic' ? t('urlMethodBasicHint') : t('urlMethodTokenHint')
+      const failureText = cls === 'not-found' || cls === 'not-mcp' ? t('urlFailedNotMcp')
+        : cls === 'forbidden' ? t('urlFailedForbidden')
+          : cls === 'unreachable' ? t('urlFailedUnreachable')
+            : t('urlFailedGeneral')
+
+      const displayField = h('div', { className: 'mcpa-field' },
+        h('label', { className: 'mcpa-label', htmlFor: 'mcpa-url-display' }, t('urlDisplayName')),
+        h('input', {
+          id: 'mcpa-url-display', className: 'mcpa-input', value: displayName,
+          placeholder: t('urlDisplayNamePlaceholder'),
+          onChange: event => setDisplayName(event.target.value), autoComplete: 'off', spellCheck: false,
+        }),
+        h('p', { className: 'mcpa-field-hint' }, t('urlSuggestHint')),
+      )
+
+      const urlInput = h('div', { className: 'mcpa-field' },
+        h('label', { className: 'mcpa-label', htmlFor: 'mcpa-url-input' }, t('urlLabel')),
+        h('input', {
+          id: 'mcpa-url-input', className: 'mcpa-input', value: urlText,
+          placeholder: 'https://example.com/mcp', autoFocus: true, spellCheck: false, autoComplete: 'off',
+          onChange: event => setUrlText(event.target.value),
+          onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); if (urlText.trim()) check() } },
+        }),
+        h('p', { className: 'mcpa-field-hint' }, t('urlAuthNote')),
+      )
+
+      let content = null
+      if (phase === 'input') {
+        content = h(React.Fragment, null,
+          urlInput,
+          error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,
+          h('div', { className: 'mcpa-row-actions' },
+            h('button', { type: 'button', className: 'mcpa-link', style: { marginRight: 'auto' }, onClick: onManual }, t('urlManualFallback')),
+            h('button', { type: 'button', className: 'mcpa-btn', onClick: onClose }, t('cancel')),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', disabled: !urlText.trim(), onClick: check }, t('urlCheck')),
+          ),
+        )
+      } else if (phase === 'checking') {
+        content = h('div', { className: 'mcpa-center', role: 'status' },
+          h('div', null, t('urlChecking')),
+          h('div', { className: 'mcpa-field-hint' }, t('urlCheckingHint')),
+        )
+      } else if (phase === 'saving') {
+        content = h('div', { className: 'mcpa-center', role: 'status' }, t('saving'))
+      } else if (phase === 'oauth') {
+        content = h(React.Fragment, null,
+          h('div', { className: 'mcpa-preview' }, oauthMessage),
+          h('p', { className: 'mcpa-field-hint' }, t('urlOAuthWaiting')),
+          h('div', { className: 'mcpa-row-actions' },
+            h('button', { type: 'button', className: 'mcpa-btn', onClick: cancelOAuth }, t('urlOAuthCancel')),
+            h('button', { type: 'button', className: 'mcpa-btn', onClick: onClose }, t('close')),
+          ),
+        )
+      } else if (phase === 'result' && result) {
+        content = h(React.Fragment, null,
+          success ? h(React.Fragment, null,
+            h('div', { className: 'mcpa-preview' }, t('urlReady')),
+            h('p', { className: 'mcpa-field-hint' },
+              t('urlReadyDetail', { name: result.serverInfo?.name || result.suggestedName || result.url, count: result.toolCount ?? 0 })),
+            displayField,
+            error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,
+            h('div', { className: 'mcpa-row-actions' },
+              h('button', { type: 'button', className: 'mcpa-btn', onClick: reset }, t('urlBack')),
+              h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: connectNone }, t('urlConnect')),
+            ),
+          ) : null,
+          needsAuth ? h(React.Fragment, null,
+            h('div', { className: 'mcpa-preview' }, cls === 'auth-unknown' ? t('urlFailedAuthUnknown') : t('urlNeedLogin')),
+            cls === 'auth-unknown' ? null : h('p', { className: 'mcpa-field-hint' }, t('urlNeedLoginHint')),
+            oauthMessage ? h('div', { className: 'mcpa-preview', role: 'status' }, oauthMessage) : null,
+            displayField,
+            h('div', { className: 'mcpa-field' },
+              h('span', { className: 'mcpa-label' }, t('urlChooseMethod')),
+              methods.map(value => h('label', { className: 'mcpa-radio', key: value },
+                h('input', {
+                  type: 'radio', name: 'mcpa-url-method', checked: method === value,
+                  onChange: () => { setMethod(value); setError('') },
+                }),
+                h('span', null,
+                  h('strong', null, methodLabel(value)),
+                  h('span', { className: 'mcpa-field-hint', style: { display: 'block' } }, methodHint(value)),
+                ),
+              )),
+            ),
+            method === 'oauth' ? null : method === 'token' ? h(React.Fragment, null,
+              h('div', { className: 'mcpa-field' },
+                h('label', { className: 'mcpa-label', htmlFor: 'mcpa-url-token' }, t('urlToken')),
+                h('input', {
+                  id: 'mcpa-url-token', className: 'mcpa-input', type: 'password', value: token,
+                  placeholder: t('urlTokenPlaceholder'), autoComplete: 'off', spellCheck: false,
+                  onChange: event => setToken(event.target.value),
+                }),
+                h('p', { className: 'mcpa-field-hint' }, t('urlTokenHint')),
+              ),
+              h('details', { className: 'mcpa-advanced', open: advanced ? true : undefined },
+                h('summary', null, t('urlAdvancedHeader')),
+                h('div', { className: 'mcpa-field' },
+                  h('label', { className: 'mcpa-label', htmlFor: 'mcpa-url-header' }, t('urlHeaderName')),
+                  h('input', {
+                    id: 'mcpa-url-header', className: 'mcpa-input', value: headerName,
+                    onChange: event => setHeaderName(event.target.value), spellCheck: false, autoComplete: 'off',
+                  }),
+                ),
+                h('div', { className: 'mcpa-field' },
+                  h('label', { className: 'mcpa-label', htmlFor: 'mcpa-url-prefix' }, t('urlHeaderPrefix')),
+                  h('input', {
+                    id: 'mcpa-url-prefix', className: 'mcpa-input', value: prefix,
+                    onChange: event => setPrefix(event.target.value), spellCheck: false, autoComplete: 'off',
+                  }),
+                ),
+                h('p', { className: 'mcpa-field-hint' }, t('urlHeaderDefaultHint')),
+              ),
+            ) : h(React.Fragment, null,
+              h('div', { className: 'mcpa-field' },
+                h('label', { className: 'mcpa-label', htmlFor: 'mcpa-url-username' }, t('urlUsername')),
+                h('input', {
+                  id: 'mcpa-url-username', className: 'mcpa-input', value: username, autoComplete: 'off',
+                  onChange: event => setUsername(event.target.value), spellCheck: false,
+                }),
+              ),
+              h('div', { className: 'mcpa-field' },
+                h('label', { className: 'mcpa-label', htmlFor: 'mcpa-url-password' }, t('urlPassword')),
+                h('input', {
+                  id: 'mcpa-url-password', className: 'mcpa-input', type: 'password', value: password, autoComplete: 'off',
+                  onChange: event => setPassword(event.target.value), spellCheck: false,
+                }),
+              ),
+            ),
+            error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,
+            h('div', { className: 'mcpa-row-actions' },
+              h('button', { type: 'button', className: 'mcpa-btn', onClick: reset }, t('urlBack')),
+              h('button', {
+                type: 'button', className: 'mcpa-btn mcpa-btn-primary',
+                onClick: method === 'oauth' ? startOAuth : (method === 'token' ? connectToken : connectBasic),
+              }, method === 'oauth' ? t('urlMethodOAuth') : t('urlVerifyConnect')),
+            ),
+          ) : null,
+          (!success && !needsAuth) ? h(React.Fragment, null,
+            h('div', { className: 'mcpa-preview' }, t('urlFailedTitle')),
+            h('div', { className: 'mcpa-info' }, h('p', null, failureText)),
+            h('details', { className: 'mcpa-tool-details', open: advanced ? true : undefined },
+              h('summary', { className: 'mcpa-details-summary' }, t('urlDetails')),
+              h('pre', { className: 'mcpa-mono', style: { whiteSpace: 'pre-wrap', margin: '6px 0 0' } },
+                [result.statusCode ? `HTTP ${result.statusCode}` : '', result.detail || '', result.message || '', result.cleanupError || ''].filter(Boolean).join('\n')),
+            ),
+            h('div', { className: 'mcpa-row-actions' },
+              h('button', { type: 'button', className: 'mcpa-btn', onClick: reset }, t('urlBack')),
+              h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: check }, t('urlRetry')),
+            ),
+          ) : null,
+        )
+      }
+
+      return h('div', {
+        className: 'mcpa-overlay',
+        onMouseDown: event => { if (event.target === event.currentTarget && phase !== 'checking' && phase !== 'saving') onClose() },
+      },
+        h('div', { className: 'mcpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mcpa-url-title' },
+          h('div', { className: 'mcpa-dialog-head' },
+            h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-url-title' }, t('urlTitle')),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: phase === 'checking' || phase === 'saving' }, '×'),
+          ),
+          h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('urlHint')),
+          content,
+        ),
+      )
+    }
+
     function JsonImportForm({ t, onClose, onImported, initialText, advanced }) {
       const [text, setText] = useState(typeof initialText === 'string' ? initialText : '')
       const [preview, setPreview] = useState(null)
@@ -1805,6 +2251,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState({})
       const [editing, setEditing] = useState(null)
       const [jsonOpen, setJsonOpen] = useState(null)
+      const [urlOpen, setUrlOpen] = useState(false)
       const [advanced, setAdvancedState] = useState(readAdvancedPreference)
       const [savedServer, setSavedServer] = useState(null)
       const didInitTab = useRef(false)
@@ -2215,14 +2662,24 @@ window.__ModuleLoader__.load({
           h('div', { className: 'mcpa-footer' }, t('footer')),
         ),
         editing ? h(ServerForm, {
-          key: editing.name ?? '__add__',
-          t, initialName: editing.name ?? null, advanced,
+          key: editing.name ?? (editing.startDirect ? '__add_direct__' : '__add__'),
+          t, initialName: editing.name ?? null, advanced, startDirect: editing.startDirect === true,
           existingNames: (state?.servers ?? []).map(server => server.name),
           onClose: () => setEditing(null),
           onOpenImport: (initialText) => { setEditing(null); setJsonOpen({ initialText }) },
+          onOpenUrl: () => { setEditing(null); setUrlOpen(true) },
           onSaved: async (info) => {
             setSavedServer({ name: info.name, label: info.displayName || humanizeName(info.name) })
             await refresh(true)
+          },
+        }) : null,
+        urlOpen ? h(UrlConnectForm, {
+          t, advanced,
+          onClose: () => setUrlOpen(false),
+          onManual: () => { setUrlOpen(false); setEditing({ name: null, startDirect: true }) },
+          onConnected: (info) => {
+            setSavedServer({ name: info.name, label: info.displayName || humanizeName(info.name) })
+            refresh(true)
           },
         }) : null,
         jsonOpen ? h(JsonImportForm, {

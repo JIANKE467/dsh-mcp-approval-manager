@@ -97,16 +97,29 @@ https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/market
 ## 使用步骤
 
 1. 打开左侧 **MCP 管理器**。
-2. 到 **服务管理 → 添加服务** 连接一个 MCP 服务。
+2. 到 **服务管理 → 添加服务**，选择 **输入网址连接**，粘贴 MCP 服务的 Streamable HTTP 网址；插件会自动检测是否可以连接、是否需要登录。
 3. 到 **权限管理**，为需要确认的工具打开「每次先问我」开关。
 4. 点 **查看详情** 可查看原始工具名和输入参数；点 **AI 问你时显示什么** 可自定义提示内容。
 5. 当 AI 调用已开启审批的工具时，确认后点击「允许一次」。
+
+### 输入网址连接（推荐）
+
+点击 **添加服务 → 输入网址连接**，粘贴服务网址，例如 `https://example.com/mcp`。插件会先做一次连接检测（只做 MCP `initialize` / `tools/list`，不会调用任何工具），然后按结果引导：
+
+- **不需要登录**：直接显示发现的服务和工具数，点「连接」即可。
+- **需要登录**：自动识别认证方式，并给出对应选项：
+  - **用浏览器登录**：插件会自动生成 OAuth 配置（不需要手填凭据键、Client ID、Scope），打开浏览器完成登录后自动连接。
+  - **我有访问令牌**：粘贴令牌后验证并连接；令牌保存在 DSH 凭据中，服务配置里只写 `${credential:名称}` 引用，不会明文保存，也不会再次显示。
+  - **用户名和密码**：服务明确要求 Basic 认证时显示。
+- **连不上**：用一句话说明原因（地址不对、没有权限、网络问题），原始错误收在「查看详情」里。
+
+检测结果会提议一个服务显示名，可以改；内部标识由插件自动生成（之后的「高级设置」里可以改）。旧入口 **粘贴配置 / 选择 .json 文件 / 手动设置** 仍然保留在下面，需要批量导入或配置 stdio 服务时照常使用。
 
 ### 添加服务的 JSON 格式
 
 ![添加服务](https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/docs/screenshots/add-service.png)
 
-*添加服务：粘贴配置、选择文件或手动设置。*
+*添加服务：输入网址（推荐），或粘贴配置、选择文件、手动设置。*
 
 例如，Claude Desktop / Cursor 风格的配置可以直接粘贴：
 
@@ -154,7 +167,7 @@ https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/market
 
 - 不收集遥测，也没有额外网络请求。工具调用只会发往你配置的 MCP 服务（OAuth 流程由 DSH 发起）。
 - 插件在 Host 中提供一个仅 DSH 所有者可访问的同源管理 API，用于读取状态、切换开关和保存服务配置。
-- 插件只读写自己的 `.mcp-approval-manager/policies.json`（包含审批设置与可选的服务显示名）以及 DSH 自己的 MCP 服务配置。
+- 插件只读写自己的 `.mcp-approval-manager/policies.json`（包含审批设置与可选的服务显示名）以及 DSH 自己的 MCP 服务配置。用网址添加服务时，输入的访问令牌或用户名密码保存在 DSH 的凭据存储中（自动生成的 `MCP_APPROVAL_…` 引用），配置里只保存 `${credential:…}` 引用；删除该服务时会清理对应的凭据。
 
 ## 常见问题
 
