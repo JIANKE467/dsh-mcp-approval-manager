@@ -1,4 +1,5 @@
 # MCP 权限管理器（dsh-mcp-approval-manager）
+[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/jianke467/dsh-mcp-approval-manager)
 
 > 给 MCP 工具加一层「每次先问我」。
 
@@ -190,6 +191,5 @@ node --test test/*.test.mjs
 [MIT](LICENSE)
 
 ## 收录声明
-[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/jianke467/dsh-mcp-approval-manager)
 
 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
