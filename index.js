@@ -8,7 +8,9 @@
  *   and the ConfigEditor for the `servers` map so there is one source of truth.
  */
 
-import { randomBytes } from 'node:crypto'
+import { History } from './lib/history.js'
+import { sessionMode } from './lib/session.js'
+import { registerGate } from './lib/gate.js'
 import { join } from 'node:path'
 import { PolicyStore } from './lib/policies.js'
 import {
@@ -16,28 +18,13 @@ import {
   normalizeNote,
   parseMcpToolName,
 } from './lib/prompt.js'
-import { DSH_SERVER_FIELDS, parseMcpImportJson } from './lib/json-import.js'
-import {
-  isOAuthProtectedResource,
-  normalizeUrlInput,
-  oauthMetadataCandidates,
-  parseWwwAuthenticate,
-  suggestDisplayName,
-} from './lib/url-auth.js'
+import { parseMcpImportJson } from './lib/json-import.js'
+import { normalizeUrlInput, suggestDisplayName } from './lib/url-auth.js'
+import { registerApi } from './lib/http.js'
+import { messageOf, classifyUrlResponse, uniqueOAuthCredentialKey, newTokenCredentialRef, tokenRefsOf, resolveProfileDir, findManagerEntry, readServers, knownServerNames, safeEndpoint, summarizeServerConfig, buildServerEntry, validateServerEntry, SERVER_NAME_PATTERN, UserError } from './lib/servers.js'
 
 const PLUGIN_ID = 'mcp-approval-manager'
 const API_BASE = `/${PLUGIN_ID}/api`
-const MANAGER_PACKAGE = '@deepseek-ai/dsh-mcp-manager'
-const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
-const COMMON_FIELDS = DSH_SERVER_FIELDS
-
-class UserError extends Error {}
-
-function messageOf(error) {
-  if (error instanceof Error) return error.message
-  return String(error)
-}
-
 /** Small sample values used only for the live permission-prompt preview. */
 function sampleArguments(parameters) {
   const source = parameters && typeof parameters === 'object' ? parameters : {}
@@ -57,304 +44,6 @@ function sampleArguments(parameters) {
   return out
 }
 
-function truncateDetail(value, max = 1200) {
-  const text = String(value ?? '')
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text
-}
-
-async function discoverOAuthProtectedResource(url, challenge) {
-  for (const candidate of oauthMetadataCandidates(url, challenge)) {
-    try {
-      const response = await fetch(candidate, {
-        headers: { accept: 'application/json' },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(4000),
-      })
-      if (!response.ok) continue
-      const document = await response.json().catch(() => undefined)
-      if (isOAuthProtectedResource(document)) return true
-    } catch { /* try the next candidate */ }
-  }
-  return false
-}
-
-/**
- * One unauthenticated MCP initialize request, only to read the HTTP status and
- * WWW-Authenticate challenge. No tool is called and nothing is saved.
- * @returns {{ classification: string, statusCode?: number, detail?: string }}
- */
-async function classifyUrlResponse(url) {
-  let response
-  try {
-    response = await fetch(url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-      body: JSON.stringify({
-        jsonrpc: '2.0', id: 1, method: 'initialize',
-        params: {
-          protocolVersion: '2025-06-18', capabilities: {},
-          clientInfo: { name: 'dsh-mcp-approval-manager', version: '1.3.0' },
-        },
-      }),
-      signal: AbortSignal.timeout(20000),
-    })
-  } catch (error) {
-    return { classification: 'unreachable', detail: truncateDetail(messageOf(error)) }
-  }
-  const statusCode = response.status
-  const challenge = response.headers.get('www-authenticate') || ''
-  let bodyText = ''
-  try { bodyText = (await response.text()).slice(0, 4000) } catch { /* ignore */ }
-  const detail = truncateDetail([`HTTP ${statusCode}`, challenge, bodyText.slice(0, 500)].filter(Boolean).join('\n'))
-  if (statusCode === 401) {
-    const parsed = parseWwwAuthenticate(challenge)
-    if (parsed.schemes.includes('bearer')) {
-      const oauth = await discoverOAuthProtectedResource(url, challenge)
-      return { classification: oauth ? 'oauth' : 'bearer', statusCode, detail }
-    }
-    if (parsed.schemes.includes('basic')) return { classification: 'basic', statusCode, detail }
-    return { classification: 'auth-unknown', statusCode, detail }
-  }
-  if (statusCode === 403) return { classification: 'forbidden', statusCode, detail }
-  if (statusCode === 404) return { classification: 'not-found', statusCode, detail }
-  if (statusCode === 400 || statusCode === 406 || statusCode === 415) {
-    return { classification: /auth|token|unauthor/i.test(bodyText) ? 'auth-unknown' : 'not-mcp', statusCode, detail }
-  }
-  return { classification: 'failed', statusCode, detail }
-}
-
-function uniqueOAuthCredentialKey(servers, name) {
-  const slug = String(name).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '') || 'server'
-  const taken = new Set(Object.values(servers).map(entry => entry?.oauth?.credentialKey).filter(Boolean))
-  for (let attempt = 1; attempt < 100; attempt++) {
-    const key = `mcp-client/${slug}${attempt === 1 ? '' : `-${attempt}`}`
-    if (!taken.has(key)) return key
-  }
-  return `mcp-client/${slug}-${Date.now().toString(36)}`
-}
-
-function newTokenCredentialRef(name) {
-  const stem = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'SERVER'
-  return `MCP_APPROVAL_${stem}_${randomBytes(3).toString('hex').toUpperCase()}`
-}
-
-function tokenRefsOf(entry) {
-  const refs = new Set()
-  let text = ''
-  try { text = JSON.stringify(entry ?? {}) } catch { return refs }
-  for (const match of text.matchAll(/\$\{credential:([A-Za-z_][A-Za-z0-9_]*)\}/g)) {
-    if (match[1].startsWith('MCP_APPROVAL_')) refs.add(match[1])
-  }
-  return refs
-}
-
-function resolveProfileDir(ctx) {
-  if (typeof process.env.DSH_PROFILE_DIR === 'string' && process.env.DSH_PROFILE_DIR.length > 0) {
-    return process.env.DSH_PROFILE_DIR
-  }
-  const profile = ctx.get('profileContext')
-  for (const key of ['profileDir', 'directory', 'dir']) {
-    if (typeof profile?.[key] === 'string' && profile[key].length > 0) return profile[key]
-  }
-  if (typeof profile?.home === 'string' && profile.home.length > 0) {
-    return join(profile.home, 'profiles', process.env.DSH_PROFILE ?? 'desktop')
-  }
-  return undefined
-}
-
-function findManagerEntry(ctx) {
-  const editor = ctx.get('configEditor')
-  if (!editor || typeof editor.entries !== 'function') return undefined
-  let entries
-  try { entries = editor.entries() } catch { return undefined }
-  return entries.find(entry => entry?.options?.name === MANAGER_PACKAGE)
-}
-
-function readServers(ctx) {
-  const entry = findManagerEntry(ctx)
-  const config = entry?.options?.config
-  const servers = config && typeof config === 'object' ? config.servers : undefined
-  return servers && typeof servers === 'object' && !Array.isArray(servers) ? servers : {}
-}
-
-function knownServerNames(ctx) {
-  const names = new Set()
-  try {
-    for (const view of ctx.get('mcpManager')?.list?.() ?? []) {
-      if (typeof view?.name === 'string') names.add(view.name)
-    }
-  } catch { /* optional service */ }
-  try {
-    for (const name of Object.keys(readServers(ctx))) names.add(name)
-  } catch { /* optional service */ }
-  return [...names]
-}
-
-function safeEndpoint(url) {
-  try {
-    const parsed = new URL(String(url))
-    return `${parsed.origin}${parsed.pathname}`
-  } catch {
-    return ''
-  }
-}
-
-function summarizeServerConfig(name, entry) {
-  const config = entry && typeof entry === 'object' ? entry : {}
-  const transport = config.transport === 'streamable-http' ? 'streamable-http' : 'stdio'
-  return {
-    name,
-    transport,
-    enabled: config.enabled !== false,
-    endpoint: transport === 'streamable-http'
-      ? safeEndpoint(config.url)
-      : (typeof config.command === 'string' ? config.command : ''),
-    envKeys: config.env && typeof config.env === 'object' ? Object.keys(config.env) : [],
-    headerKeys: config.headers && typeof config.headers === 'object' ? Object.keys(config.headers) : [],
-    oauth: config.oauth && typeof config.oauth === 'object' && config.oauth.credentialKey
-      ? { credentialKey: String(config.oauth.credentialKey) }
-      : undefined,
-    toolLoading: typeof config.toolLoading === 'string' ? config.toolLoading : undefined,
-  }
-}
-
-function stringMap(value, field) {
-  if (value === undefined || value === null) return {}
-  if (typeof value !== 'object' || Array.isArray(value)) throw new UserError(`${field}必须是键值对象`)
-  const out = {}
-  for (const [key, val] of Object.entries(value)) {
-    if (typeof key !== 'string' || key.trim().length === 0) throw new UserError(`${field}的键不能为空`)
-    if (typeof val !== 'string') throw new UserError(`${field}的值必须是字符串`)
-    out[key] = val
-  }
-  return out
-}
-
-/**
- * Build one mcp-manager `servers` entry from a UI draft, preserving fields the
- * form does not edit (timeouts, reconnect policy, OAuth budgets...).
- */
-function buildServerEntry(draft, previous) {
-  if (!draft || typeof draft !== 'object') throw new UserError('缺少服务配置')
-  const transport = draft.transport
-  if (transport !== 'stdio' && transport !== 'streamable-http') {
-    throw new UserError('传输方式必须为 stdio 或 streamable-http')
-  }
-  const next = {}
-  if (previous && typeof previous === 'object') {
-    for (const field of COMMON_FIELDS) {
-      if (previous[field] !== undefined) next[field] = previous[field]
-    }
-  }
-  if (draft.extra && typeof draft.extra === 'object') {
-    for (const field of COMMON_FIELDS) {
-      if (draft.extra[field] !== undefined) next[field] = draft.extra[field]
-    }
-  }
-  next.transport = transport
-  if (transport === 'stdio') {
-    const command = typeof draft.command === 'string' ? draft.command.trim() : ''
-    if (!command) throw new UserError('stdio 服务需要填写启动命令')
-    if (Array.isArray(draft.args) && draft.args.some(arg => typeof arg !== 'string')) {
-      throw new UserError('启动参数必须是字符串列表')
-    }
-    next.command = command
-    next.args = Array.isArray(draft.args) ? draft.args.map(arg => String(arg)) : []
-    next.env = stringMap(draft.env, '环境变量')
-    next.cwd = typeof draft.cwd === 'string' ? draft.cwd.trim() : ''
-  } else {
-    const url = typeof draft.url === 'string' ? draft.url.trim() : ''
-    if (!url) throw new UserError('streamable-http 服务需要填写 URL')
-    let parsed
-    try { parsed = new URL(url) } catch { throw new UserError('请输入有效的 URL') }
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      throw new UserError('URL 必须使用 http 或 https 协议')
-    }
-    next.url = url
-    next.headers = stringMap(draft.headers, '请求头')
-    const oauthDraft = draft.oauth && typeof draft.oauth === 'object' ? draft.oauth : undefined
-    if (oauthDraft?.enabled === true) {
-      const credentialKey = typeof oauthDraft.credentialKey === 'string' ? oauthDraft.credentialKey.trim() : ''
-      if (!credentialKey.startsWith('mcp-client/')) {
-        throw new UserError('OAuth 凭据键必须以 mcp-client/ 开头')
-      }
-      const oauth = previous?.oauth && typeof previous.oauth === 'object' ? { ...previous.oauth } : {}
-      oauth.credentialKey = credentialKey
-      if (typeof oauthDraft.clientId === 'string' && oauthDraft.clientId.trim()) oauth.clientId = oauthDraft.clientId.trim()
-      else delete oauth.clientId
-      if (typeof oauthDraft.scope === 'string' && oauthDraft.scope.trim()) oauth.scope = oauthDraft.scope.trim()
-      else delete oauth.scope
-      for (const field of ['requestTimeoutMs', 'authorizationTimeoutMs']) {
-        if (typeof oauthDraft[field] === 'number') oauth[field] = oauthDraft[field]
-      }
-      next.oauth = oauth
-    }
-  }
-  next.enabled = draft.enabled !== false
-  return next
-}
-
-function validateServerEntry(ctx, name, entry) {
-  const host = ctx.get('mcpClientHost')
-  if (!host || typeof host.validate !== 'function') return
-  const { enabled: _enabled, ...rest } = entry
-  const input = {
-    ...rest,
-    serverName: name,
-    failOnStartupError: false,
-    expandTemplates: true,
-    startupTimeoutMs: entry.startupTimeoutMs ?? 30000,
-    toolLoading: entry.toolLoading ?? 'eager',
-  }
-  host.validate(input, ['servers', name])
-}
-
-function redactErrorMessage(error, payload) {
-  let message = messageOf(error)
-  const secrets = []
-  try {
-    const draft = payload?.draft
-    for (const map of [draft?.env, draft?.headers]) {
-      if (map && typeof map === 'object') {
-        for (const value of Object.values(map)) {
-          if (typeof value === 'string' && value.length >= 4 && !value.includes('${credential:')) secrets.push(value)
-        }
-      }
-    }
-  } catch { /* ignore */ }
-  for (const secret of secrets) {
-    message = message.split(secret).join('[已隐藏]')
-  }
-  return message.slice(0, 1200)
-}
-
-async function readJsonBody(req, limit = 256 * 1024) {
-  const chunks = []
-  let size = 0
-  for await (const chunk of req) {
-    size += chunk.length
-    if (size > limit) throw new UserError('请求内容过大')
-    chunks.push(chunk)
-  }
-  if (size === 0) return {}
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
-  } catch {
-    throw new UserError('请求内容不是有效的 JSON')
-  }
-}
-
-function sendJson(res, status, value) {
-  const body = JSON.stringify(value)
-  res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'no-store',
-    'x-content-type-options': 'nosniff',
-  })
-  res.end(body)
-}
-
 export function apply(ctx) {
   const profileDir = resolveProfileDir(ctx)
   const policyFile = profileDir ? join(profileDir, '.mcp-approval-manager', 'policies.json') : undefined
@@ -366,8 +55,12 @@ export function apply(ctx) {
     } catch { /* logging must never break the gate */ }
   }
 
+  const history = new History(profileDir && join(profileDir, '.mcp-approval-manager', 'history.json'),
+    () => log('warn', 'MCP call history unavailable'))
+  history.bind(ctx)
+
   store.ready.then(() => {
-    if (store.loadError) log('warn', `policy file could not be read and was preserved as a backup: ${store.loadError}`)
+    if (store.loadError) log('warn', `policy file unavailable, requesting confirmation until recovered: ${store.loadError}`)
     if (!policyFile) log('warn', 'profile directory is unavailable; approval policies are memory-only for this run')
   })
 
@@ -385,16 +78,6 @@ export function apply(ctx) {
       throw new UserError('当前 profile 无法编辑 MCP 服务配置（缺少 ConfigEditor）')
     }
     return { editor, entry }
-  }
-
-  const currentToolNames = () => {
-    const names = new Set()
-    try {
-      for (const tool of ctx.get('tools')?.getAll?.() ?? []) {
-        if (typeof tool?.name === 'string' && tool.name.startsWith('mcp__')) names.add(tool.name)
-      }
-    } catch { /* ignore */ }
-    return names
   }
 
   /**
@@ -422,7 +105,7 @@ export function apply(ctx) {
     return tools
   }
 
-  const buildState = async () => {
+  const buildState = async (sessionId) => {
     await store.ready
     const manager = ctx.get('mcpManager')
     const views = manager && typeof manager.list === 'function' ? manager.list() : []
@@ -442,14 +125,18 @@ export function apply(ctx) {
         rawName: identity.rawName,
         description: typeof tool.description === 'string' ? tool.description : '',
         parameters: tool.parameters && typeof tool.parameters === 'object' ? tool.parameters : null,
-        approval: policy?.enabled === true,
+        approval: store.resolve(tool.name, identity.server).enabled,
+        source: store.resolve(tool.name, identity.server).source,
+        destructive: tool.annotations?.destructiveHint === true,
         note: policy?.note ?? { object: '', action: '', interaction: '' },
         hasPolicy: policy !== undefined,
       })
     }
     tools.sort((a, b) => (a.server ?? '').localeCompare(b.server ?? '') || a.rawName.localeCompare(b.rawName))
     const online = new Set(tools.map(tool => tool.name))
-    const offlinePolicies = policies.filter(policy => !online.has(policy.name))
+    const offlinePolicies = policies.filter(policy => !online.has(policy.name)).map(rule => ({
+      ...rule, ...store.resolve(rule.name, parseMcpToolName(rule.name, [...serverNames, ...store.defaults.keys()])?.server),
+    }))
 
     const servers = []
     const seen = new Set()
@@ -479,48 +166,122 @@ export function apply(ctx) {
         ...summarizeServerConfig(name, serversConfig[name]),
       })
     }
+    // DSH retires the transient authorization attempt when an entry remounts.
+    // Only request metadata for this entry's grant, never its payload or client registrations.
+    await Promise.all(servers.map(async ({ oauth }) => {
+      if (!oauth?.credentialKey.startsWith('mcp-client/')) return
+      try {
+        const info = await ctx.get('credentials')?.describeRecord?.(oauth.credentialKey)
+        if (typeof info?.configured === 'boolean') {
+          oauth.hasGrant = info.configured && info.kind === 'grant'
+        }
+      } catch { /* Older/unavailable providers leave the grant state unknown. */ }
+    }))
     return {
       ok: true,
       version: 1,
       tools,
       servers,
       offlinePolicies,
+      defaults: Object.fromEntries(store.defaults),
+      sessionMode: sessionMode(ctx, sessionId),
       hasManager: Boolean(manager),
       canEditConfig: Boolean(ctx.get('configEditor')),
       storeLoadError: store.loadError ?? null,
+      canRestore: Boolean(store.canRestore),
+      backupFailed: store.backupFailed,
       memoryOnly: !policyFile,
     }
   }
 
-  const ensureKnownTool = (toolName, allowOffline) => {
+  const ensureKnownTool = (toolName, online, allowOffline = false) => {
     if (typeof toolName !== 'string' || !toolName.startsWith('mcp__') || toolName.length > 200) {
       throw new UserError('只能管理以 mcp__ 开头的 MCP 工具')
     }
-    const online = currentToolNames().has(toolName)
-    const existing = store.get(toolName)
-    if (!online && !(allowOffline && existing)) {
-      throw new UserError('该 MCP 工具当前不在线，且没有已保存的审批策略')
+    if (!online.has(toolName) && !(allowOffline && store.get(toolName))) {
+      throw new UserError('该 MCP 工具当前不在线，请刷新工具列表')
     }
-    return { online, existing }
+  }
+
+  const hasSavedTools = name => store.defaults.has(name) || store.serverTools(name, [...knownServerNames(ctx), name]).length > 0
+  const checkNewName = name => {
+    if (hasSavedTools(name)) throw new UserError('该内部标识有旧的工具策略，请更换标识或先在权限管理中清除旧策略')
   }
 
   const dispatchAction = async (action, payload) => {
+    await store.ready
+    if (store.loadError && [
+      'saveServer', 'removeServer', 'addUrlServer', 'importServers', 'setServerDisplayName',
+      'setApproval', 'setApprovals', 'setNote', 'clearPolicy', 'replaceRules', 'setDefault', 'inheritRule',
+    ].includes(action)) {
+      throw new UserError('策略文件异常，请先恢复策略')
+    }
     switch (action) {
-      case 'setApproval': {
-        ensureKnownTool(payload.toolName, true)
-        const record = await store.setApproval(payload.toolName, payload.enabled === true)
-        return { ok: true, policy: record ?? null }
-      }
-      case 'setNote': {
-        ensureKnownTool(payload.toolName, true)
-        const record = await store.setNote(payload.toolName, normalizeNote(payload.note))
-        return { ok: true, policy: record ?? null }
-      }
-      case 'clearPolicy': {
-        if (typeof payload.toolName !== 'string') throw new UserError('缺少工具名称')
-        await store.remove(payload.toolName)
-        return { ok: true }
-      }
+      case 'getHistory':
+        return { ok: true, history: await history.list() }
+      case 'configureHistory':
+        return serialized(async () => {
+          if (typeof payload.enabled !== 'boolean' || ![7,30,90].includes(payload.days) ||
+              (payload.clear !== undefined && typeof payload.clear !== 'boolean')) throw new UserError('Invalid history settings')
+          await history.configure(payload)
+          return { ok: true, history: await history.list() }
+        })
+      case 'exportRules':
+        return { ok: true, rules: store.exportRules() }
+      case 'replaceRules':
+        return serialized(async () => {
+          if (payload.confirm !== true) throw new UserError('请确认替换审批策略')
+          try { await store.replaceRules(payload.rules) }
+          catch { throw new UserError('无法导入审批策略，请检查文件格式与写入权限') }
+          return { ok: true }
+        })
+      case 'setDefault':
+        return serialized(async () => {
+          const { name, enabled } = payload
+          if (typeof enabled !== 'boolean' && enabled !== null) throw new UserError('缺少审批方式')
+          if (name !== '*' && !knownServerNames(ctx).includes(name) &&
+              !(enabled === null && store.defaults.has(name))) throw new UserError('未找到服务')
+          await store.setDefault(name, enabled)
+          return { ok: true }
+        })
+      case 'inheritRule':
+        return serialized(async () => {
+          ensureKnownTool(payload.toolName, new Set(collectMcpTools().map(t => t.name)), true)
+          await store.inherit(payload.toolName)
+          return { ok: true }
+        })
+      case 'restorePolicies':
+        return serialized(async () => {
+          await store.restore()
+          return { ok: true }
+        })
+      case 'setApproval':
+      case 'setApprovals':
+      case 'setNote':
+      case 'clearPolicy':
+        return serialized(async () => {
+          const online = new Set(collectMcpTools().map(tool => tool.name))
+          if (action === 'setApprovals') {
+            if (!Array.isArray(payload.toolNames) || !payload.toolNames.length || typeof payload.enabled !== 'boolean') {
+              throw new UserError('请选择工具和审批方式')
+            }
+            const names = [...new Set(payload.toolNames)]
+            for (const name of names) ensureKnownTool(name, online)
+            await store.setApprovals(names, payload.enabled)
+            return { ok: true, count: names.length }
+          }
+          const name = payload.toolName
+          ensureKnownTool(name, online, true)
+          if (action === 'clearPolicy') {
+            await store.remove(name)
+            return { ok: true }
+          }
+          if (action === 'setApproval' && typeof payload.enabled !== 'boolean') throw new UserError('缺少审批方式')
+          const record = action === 'setNote'
+            ? await store.setNote(name, normalizeNote(payload.note))
+            : await store.setApproval(name, payload.enabled)
+          return { ok: true, policy: record ?? null }
+        })
       case 'getServer': {
         const name = String(payload.name ?? '')
         const servers = readServers(ctx)
@@ -589,6 +350,7 @@ export function apply(ctx) {
               skipped.push(server.name)
               continue
             }
+            if (!existing) checkNewName(server.name)
             let built
             try {
               built = buildServerEntry(server.draft, existing)
@@ -633,15 +395,31 @@ export function apply(ctx) {
           const previous = originalName ? servers[originalName] : undefined
           const next = buildServerEntry(draft, previous)
           validateServerEntry(ctx, name, next)
-          await editor.edit(entry, (current) => {
-            const nextServers = { ...(current.servers ?? {}) }
-            if (originalName !== undefined && originalName !== name) delete nextServers[originalName]
-            nextServers[name] = next
-            return { ...current, servers: nextServers }
-          })
-          const displayName = typeof payload.displayName === 'string' ? payload.displayName : ''
-          if (originalName !== undefined && originalName !== name) await store.setDisplayName(originalName, '')
-          await store.setDisplayName(name, displayName)
+          const rename = originalName && originalName !== name
+          const known = knownServerNames(ctx)
+          if (name !== originalName) checkNewName(name)
+          if (rename && typeof payload.migratePolicies !== 'boolean') {
+            throw new UserError('请确认是否迁移审批策略')
+          }
+          const migrate = rename && payload.migratePolicies
+          if (migrate) {
+            try { await store.copyServer(originalName, name, known) }
+            catch (error) { throw new UserError(messageOf(error)) }
+          }
+          try {
+            await editor.edit(entry, (current) => {
+              const nextServers = { ...(current.servers ?? {}) }
+              if (rename) delete nextServers[originalName]
+              nextServers[name] = next
+              return { ...current, servers: nextServers }
+            })
+          } catch (error) {
+            if (migrate) await store.retireServer(name, [...known, name], true)
+            throw error
+          }
+          const label = typeof payload.displayName === 'string' ? payload.displayName : ''
+          if (rename) await store.retireServer(originalName, known, migrate, { name, label })
+          else await store.setDisplayName(name, label)
         })
         return { ok: true, name }
       }
@@ -657,6 +435,12 @@ export function apply(ctx) {
         const name = String(payload.name ?? '')
         await serialized(async () => {
           const { editor, entry } = getEditor()
+          if (payload.authorizationId !== undefined) {
+            const attempt = ctx.get('mcpManager')?.list?.().find(view => view.name === name)?.authorization
+            if (attempt?.id !== payload.authorizationId || attempt?.phase !== 'authorized') {
+              throw new UserError('登录请求已变化，请检查服务状态')
+            }
+          }
           const servers = readServers(ctx)
           if (!(name in servers)) throw new UserError(`未找到可编辑的 MCP 服务 ${name}`)
           await editor.edit(entry, (current) => {
@@ -676,15 +460,18 @@ export function apply(ctx) {
           const servers = readServers(ctx)
           if (!(name in servers)) throw new UserError(`未找到可编辑的 MCP 服务 ${name}`)
           const previous = servers[name]
+          const known = knownServerNames(ctx)
           await editor.edit(entry, (current) => {
             const currentServers = { ...(current.servers ?? {}) }
             delete currentServers[name]
             return { ...current, servers: currentServers }
           })
-          await store.setDisplayName(name, '')
+          await store.retireServer(name, known, payload.clearPolicies === true)
           const credentials = ctx.get('credentials')
+          const retained = tokenRefsOf(Object.entries(servers).filter(([key]) => key !== name))
           if (credentials && typeof credentials.unset === 'function') {
             for (const ref of tokenRefsOf(previous)) {
+              if (retained.has(ref)) continue
               try { await credentials.unset(ref) } catch { /* ignore */ }
             }
           }
@@ -788,14 +575,16 @@ export function apply(ctx) {
           } else {
             for (let index = 1; index < 100000; index++) {
               name = `url-${index}`
-              if (!(name in servers)) break
+              if (!(name in servers) && !hasSavedTools(name)) break
+              if (index === 99999) throw new UserError('无法生成可用的服务标识')
             }
           }
+          if (!duplicate) checkNewName(name)
           const previous = duplicate ? servers[duplicate] : undefined
           const next = previous && typeof previous === 'object'
             ? { ...previous, transport: 'streamable-http', url }
             : { transport: 'streamable-http', url, headers: {}, enabled: true }
-          if (!next.headers || typeof next.headers !== 'object' || Array.isArray(next.headers)) next.headers = {}
+          next.headers = { ...next.headers }
           if (kind === 'none') next.enabled = true
           let credentialRef
           if (kind === 'oauth') {
@@ -803,12 +592,13 @@ export function apply(ctx) {
             if (hasAuthHeader) {
               throw new UserError('这个服务已经配置了 Authorization 请求头，不能同时使用网页登录。请先在「编辑 → 高级设置」里移除该请求头，或改用访问令牌。')
             }
-            next.enabled = false
+            next.enabled = previous ? previous.enabled !== false : false
             next.oauth = {
               ...(previous?.oauth && typeof previous.oauth === 'object' ? previous.oauth : {}),
               credentialKey: previous?.oauth?.credentialKey || uniqueOAuthCredentialKey(servers, name),
             }
           } else if (kind === 'bearer' || kind === 'basic') {
+            next.enabled = true
             delete next.oauth
             const credentials = ctx.get('credentials')
             if (!credentials || typeof credentials.set !== 'function') {
@@ -832,6 +622,9 @@ export function apply(ctx) {
               secret = Buffer.from(`${username}:${password}`, 'utf8').toString('base64')
             }
             if (!/^[A-Za-z0-9-]+$/.test(headerName)) throw new UserError('请求头名称无效')
+            for (const key of Object.keys(next.headers)) {
+              if (key.toLowerCase() === headerName.toLowerCase()) delete next.headers[key]
+            }
             credentialRef = newTokenCredentialRef(name)
             await credentials.set(credentialRef, secret)
             next.headers[headerName] = prefix
@@ -839,23 +632,40 @@ export function apply(ctx) {
               : `\${credential:${credentialRef}}`
           }
           try {
-            validateServerEntry(ctx, name, next)
+            const config = validateServerEntry(ctx, name, next)
+            if (credentialRef) {
+              const host = ctx.get('mcpClientHost')
+              if (!config || !host?.probe) throw new UserError('当前 DSH 无法验证连接，未保存配置')
+              let result
+              try { result = await host.probe(config, { timeoutMs: 20000 }) }
+              catch { throw new UserError('验证连接失败，未保存配置，请检查网络和登录信息') }
+              if (!result?.ok) throw new UserError('验证连接失败，未保存配置，请检查网址、令牌或账号密码')
+            }
             await editor.edit(entry, (current) => {
               const nextServers = { ...(current.servers ?? {}) }
               nextServers[name] = next
               return { ...current, servers: nextServers }
             })
-            const resolvedDisplayName = displayName
-              || (duplicate ? (store.getDisplayName(name) ?? '') : '')
-              || suggestDisplayName(url, undefined)
-            await store.setDisplayName(name, resolvedDisplayName)
-            outcome = { ok: true, name, displayName: resolvedDisplayName, auth: kind }
           } catch (error) {
             if (credentialRef) {
               try { await ctx.get('credentials')?.unset?.(credentialRef) } catch { /* ignore */ }
             }
             throw error
           }
+          // After the editor commits, the configuration owns the new credential.
+          if (previous && credentialRef) {
+            const retained = tokenRefsOf({ ...servers, [name]: next })
+            for (const ref of tokenRefsOf(previous)) {
+              if (!retained.has(ref)) {
+                try { await ctx.get('credentials')?.unset?.(ref) } catch { log('warn', 'could not retire previous credential') }
+              }
+            }
+          }
+          const resolvedDisplayName = displayName
+            || (duplicate ? (store.getDisplayName(name) ?? '') : '')
+            || suggestDisplayName(url, undefined)
+          await store.setDisplayName(name, resolvedDisplayName)
+          outcome = { ok: true, name, displayName: resolvedDisplayName, auth: kind }
         })
         return outcome
       }
@@ -886,91 +696,8 @@ export function apply(ctx) {
     }
   }
 
-  async function handleRequest(req, res, peer) {
-    if (peer?.principal?.kind !== 'owner') {
-      sendJson(res, 403, { ok: false, error: '仅 DSH 所有者可以管理 MCP 服务与审批策略' })
-      return
-    }
-    const url = new URL(req.url ?? '/', 'http://mcp-approval-manager.invalid')
-    if (req.method === 'GET' && url.pathname === `${API_BASE}/state`) {
-      try {
-        sendJson(res, 200, await buildState())
-      } catch (error) {
-        sendJson(res, 500, { ok: false, error: messageOf(error).slice(0, 500) })
-      }
-      return
-    }
-    if (req.method === 'POST' && url.pathname === `${API_BASE}/action`) {
-      let payload
-      try {
-        payload = await readJsonBody(req)
-      } catch (error) {
-        sendJson(res, 400, { ok: false, error: messageOf(error) })
-        return
-      }
-      try {
-        const result = await dispatchAction(payload?.action, payload?.payload ?? {})
-        sendJson(res, 200, result)
-      } catch (error) {
-        const status = error instanceof UserError ? 400 : 500
-        sendJson(res, status, { ok: false, error: redactErrorMessage(error, payload?.payload) })
-      }
-      return
-    }
-    sendJson(res, 404, { ok: false, error: '未找到接口' })
-  }
-
-  // Wait for the Web server if this bundle is loaded before the web profile's
-  // webServer row (bundle composition order can differ between profiles).
-  ctx.inject(['webServer'], (scope) => {
-    scope.effect(
-      () => scope.webServer.register({
-        kind: 'prefix',
-        path: API_BASE,
-        auth: 'required',
-        handler: (req, res, peer) => handleRequest(req, res, peer),
-      }),
-      'mcp-approval-manager: owner-only management API',
-    )
-  })
-
-  // The actual gate. It runs for every tool dispatch, calls the rest of the
-  // pre-execute waterfall first so explicit denials and other policies keep
-  // their meaning, then upgrades an allowed MCP call to a one-shot approval.
-  ctx.on('tools/pre-execute', async (exec, next) => {
-    const decision = await next()
-    if (decision.kind !== 'allow') return decision
-    if (typeof exec?.name !== 'string' || !exec.name.startsWith('mcp__')) return decision
-    await store.ready
-    const policy = store.get(exec.name)
-    if (!policy?.enabled) return decision
-    // A session whose approval policy is "never" is in the full-access
-    // permission mode: the user has chosen not to be asked. DSH would reject
-    // our ask without showing a prompt, so honor that choice and let the call
-    // through instead of silently blocking it.
-    if (exec.agent !== undefined) {
-      const approval = ctx.get('approval')
-      let sessionPolicy
-      try { sessionPolicy = approval?.overrideOf?.(exec.agent.session) } catch { sessionPolicy = undefined }
-      if (sessionPolicy === undefined) sessionPolicy = approval?.config?.policy
-      if (sessionPolicy === 'never') return decision
-    }
-    const serverNames = knownServerNames(ctx)
-    const identity = parseMcpToolName(exec.name, serverNames)
-    const displayReason = buildApprovalPrompt({
-      toolName: exec.name,
-      description: exec.definition?.description ?? '',
-      args: exec.arguments,
-      note: policy.note,
-      serverNames,
-      serverDisplayName: identity?.server ? store.getDisplayName(identity.server) : undefined,
-    })
-    return {
-      kind: 'ask',
-      reason: `MCP tool "${exec.name}" requires human approval before it runs (enabled in MCP Manager)`,
-      displayReason,
-    }
-  })
+  registerApi(ctx, API_BASE, buildState, dispatchAction)
+  registerGate(ctx, store, history, log)
 
   log('info', `loaded with ${store.tools.size} saved approval policy(ies)`)
 }

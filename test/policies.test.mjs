@@ -29,7 +29,7 @@ test('approval switch defaults off and survives a restart', async (t) => {
   assert.equal(JSON.parse(await readFile(file, 'utf8')).version, 1)
 })
 
-test('note is kept when disabled, and cleared with the switch when empty', async (t) => {
+test('notes and explicit direct use survive independently until reset', async (t) => {
   const file = await tempFile(t)
   const store = new PolicyStore(file)
   await store.setNote('mcp__s__t', { object: 'obj', action: 'act', interaction: 'impact' })
@@ -40,8 +40,11 @@ test('note is kept when disabled, and cleared with the switch when empty', async
   assert.deepEqual(store.get('mcp__s__t').note, { object: 'obj', action: 'act', interaction: 'impact' })
 
   await store.setNote('mcp__s__t', { object: '', action: '', interaction: '' })
-  assert.equal(store.get('mcp__s__t'), undefined)
-  await store.setApproval('mcp__s__t', false)
+  assert.equal(store.get('mcp__s__t').enabled, false)
+  await store.setDefault('*', true)
+  assert.equal(store.resolve('mcp__s__t', 's').enabled, false)
+  await store.inherit('mcp__s__t')
+  assert.equal(store.resolve('mcp__s__t', 's').enabled, true)
   assert.equal(store.get('mcp__s__t'), undefined)
 })
 
@@ -100,4 +103,16 @@ test('server display names survive restarts and can be cleared', async (t) => {
   await reopened.setDisplayName('files', '')
   assert.equal(reopened.getDisplayName('files'), undefined)
   assert.equal(reopened.get('mcp__files__read').enabled, true)
+})
+
+test('failed batch write leaves the entire in-memory policy set unchanged', async t => {
+  const file = await tempFile(t)
+  const store = new PolicyStore(file)
+  await store.setApproval('mcp__docs__one', true)
+  const before = store.snapshot()
+  const { mkdir } = await import('node:fs/promises')
+  await rm(file)
+  await mkdir(file)
+  await assert.rejects(store.setApprovals(['mcp__docs__one', 'mcp__docs__two'], false))
+  assert.deepEqual(store.snapshot(), before)
 })

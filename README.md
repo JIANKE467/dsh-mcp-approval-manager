@@ -1,209 +1,109 @@
-# MCP 权限管理器（dsh-mcp-approval-manager）
-[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/jianke467/dsh-mcp-approval-manager)
+# MCP 管理器
 
-> 给 MCP 工具加一层「每次先问我」。
+[English](README.en.md) · [更新日志](CHANGELOG.md) · [插件市场](https://dsh-plugin.org/zh/plugins/jianke467/dsh-mcp-approval-manager)
 
-顾名思义，这个项目是 **MCP 权限管理器 + MCP 连接器**。它是为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 制作的 MCP 服务管理与逐工具人工审批插件。
+[![npm 版本](https://img.shields.io/npm/v/dsh-mcp-approval-manager)](https://www.npmjs.com/package/dsh-mcp-approval-manager)
+[![每月下载](https://img.shields.io/npm/dm/dsh-mcp-approval-manager)](https://www.npmjs.com/package/dsh-mcp-approval-manager)
+[![自动化测试](https://github.com/JIANKE467/dsh-mcp-approval-manager/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/JIANKE467/dsh-mcp-approval-manager/actions/workflows/test.yml)
+[![Listed on DSH Plugin](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/jianke467/dsh-mcp-approval-manager)
 
-权限管理的粒度是 **工具级别**：连接 MCP 服务后，每个工具都可以单独设置为「直接放行」或「人工确认」。推荐把危险权限设为人工审批，普通权限直接放行。
+在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 里连接 MCP 服务，决定哪些工具每次调用前需要你确认。例如，允许直接读取笔记，修改和删除时先看操作对象与参数。
 
-安装后，左侧会出现「MCP 管理器」入口。
-* 🚨由于dsh插件市场存在延迟，推荐从GitHub下载最新版🚨  
+**先检查会话权限。** 完全权限模式会跳过本插件的审批。要逐次确认，请在会话里切换到需要询问的模式。插件只处理 MCP 工具，保留 DSH 和其他插件的拒绝决定。
 
-## 核心功能：权限管理
+本文适用于 1.3.3。以下界面用当前组件和虚构数据渲染，实际主题与会话状态由 DSH 决定。
 
-**权限管理是插件的核心。** 在这里，每个 MCP 工具都有一个独立开关：
+## 安装与初次使用
 
-| 界面显示 | 权限模式 | AI 调用这个工具时 |
-| --- | --- | --- |
-| **每次先问我** | 人工确认 | 先弹出 DSH 原生权限提示，只有点击「允许一次」才执行这一次 |
-| **直接使用** | 直接放行 | 不弹确认，AI 可以直接执行 |
-
-![权限管理界面](https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/docs/screenshots/permission-management.png)
-
-*权限管理：每个工具单独设置；开启后显示「每次先问我」。*
-
-- **一次只允许一次**：没有「以后都允许」；下一次调用会重新询问。
-- **拒绝、取消、超时都不会执行**：没有可用确认界面时也不会执行。
-- **看得懂再决定**：提示会说明涉及内容、它会做什么、可能的影响，以及本次真实参数。
-- **敏感参数自动隐藏**：密码、令牌、Cookie、Authorization 等字段不会显示。
-- **每个工具单独设置**：同一服务里，可以让一个工具每次询问，另一个直接使用。
-- **自定义提示内容**：可以填写自己的说明；编辑时会显示用户将看到的预览。
-- **批量设置**：打开「显示高级选项」后，可以按服务一键设为「全部每次先问我」或「全部直接使用」。
-
-AI 使用已开启审批的工具时，DSH 原生权限提示的内容大致如下：
-
-![权限提示示意](https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/docs/screenshots/approval-prompt.png)
-
-*权限提示示意；实际界面由 DSH 原生权限卡片渲染。*
-
-> 审批开关**默认关闭**，安装后不会改变工具的原有行为。只有你明确打开的工具才会在调用前询问。
->
-> 如果当前会话使用「完全权限」模式，本页的开关不会生效；页面会用红色文字提醒。需要每次确认时，请改用会询问的权限模式，例如「工作区内修改」。
-
-## 服务管理
-
-在 **服务管理** 中管理 MCP 服务：添加、编辑、暂停、重新连接、测试和删除，或为支持 OAuth 的服务发起登录/退出登录。
-
-![服务管理界面](https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/docs/screenshots/server-management.png)
-
-*服务管理：简洁视图。*
-
-- 服务可以设置中文显示名，只影响界面展示，不改变内部标识、工具名和审批设置。
-- 状态会显示为「可用 / 正在连接 / 连接失败 / 已暂停」。
-- 添加服务有三种方式：**粘贴配置**（推荐）、**选择 `.json` 文件**、**手动设置**。
-- 手动设置默认只显示显示名、连接方式和启动命令或 URL；参数、环境变量、请求头、OAuth 等收在「高级设置」里。
-
-### 两种视图
-
-| 视图 | 适合 | 显示内容 |
-| --- | --- | --- |
-| **简洁视图**（默认） | 日常使用 | 服务状态、可读工具名、一句话说明、「每次先问我 / 直接使用」开关 |
-| **显示高级选项** | 排查问题或精细配置 | 原始工具名、输入参数、连接地址、技术字段、全部操作按钮和批量设置 |
-
-![高级视图](https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/docs/screenshots/advanced-view.png)
-
-*显示高级选项后：原始工具名、参数结构和批量设置。*
-
-右上角的「显示高级选项」选择会被记住。
-
-## 安装
-
-要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（已在 0.3.0-rc.4、0.4.0-rc.1 / macOS 上验证，Web 与 Desktop 均可使用）。
-
-从 npm 安装（推荐）：
+日常使用推荐 [npm 稳定版](https://www.npmjs.com/package/dsh-mcp-approval-manager)。桌面端通常使用 `desktop`，Web 环境请将它换成 `web` 或实际 profile 名。
 
 ```sh
-dsh plugin --profile web add dsh-mcp-approval-manager
+dsh plugin --profile desktop add dsh-mcp-approval-manager
 ```
 
-也可以从 GitHub 源码安装：
+需要验证仓库源码时，可以单独选择 GitHub 来源，或在 DSH 的「插件 → 添加插件 → 本地目录」选择仓库。每个 profile 选择一个来源即可。
 
 ```sh
-dsh plugin --profile web add github:JIANKE467/dsh-mcp-approval-manager
+dsh plugin --profile desktop add github:JIANKE467/dsh-mcp-approval-manager
 ```
 
-把 `web` 换成你的 profile 名（Desktop 应用通常用 `desktop`）。也可以在 DSH 中打开 **插件 → 添加插件 → 本地目录**，选择本仓库目录。
+1. 启用插件，重新打开 DSH。点击左侧「MCP 管理器」。
+2. 打开「服务管理 → 添加服务」，连接可信服务。建议先用只读工具测试。
+3. 在「权限管理」里为一个工具开启「每次先问我」。在需要询问的会话中使用该工具，确认提示内容。
+4. 「允许一次」只适用于本次请求。拒绝、取消或未获得批准时，本次工具不会执行。
 
-- npm 包：https://www.npmjs.com/package/dsh-mcp-approval-manager
-- 可选：在 **插件 → 发现 → 添加索引源** 中添加：
+如果更新后提示「未知操作」，请完全退出并重启 DSH，让后台和界面加载同一版本。
 
-```text
-https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/market/index.json
-```
+## 设置审批
 
-安装后如果看不到入口，请确认「MCP 管理器」插件已启用，然后刷新或重新打开 DSH。
+![权限管理示例](docs/screenshots/permission-management.png)
 
-## 使用步骤
+**单个工具优先于服务默认，服务默认优先于全局默认。** 初始全局为直接使用。新发现的工具按默认值处理，包括按需加载的工具。页面合并活跃 Agent 的工具，使用公开工具名区分规则。同名工具在本 profile 共享设置。当前会话无法识别时会提示你手动核对权限。
 
-1. 打开左侧 **MCP 管理器**。
-2. 到 **服务管理 → 添加服务**，选择 **输入网址连接**，粘贴 MCP 服务的 Streamable HTTP 网址；插件会自动检测是否可以连接、是否需要登录。
-3. 到 **权限管理**，为需要确认的工具打开「每次先问我」开关。
-4. 点 **查看详情** 可查看原始工具名和输入参数；点 **AI 问你时显示什么** 可自定义提示内容。
-5. 当 AI 调用已开启审批的工具时，确认后点击「允许一次」。
+- **单项**　开关写入明确的选择。「跟随默认」撤销单项选择，保留提示。「清除策略」也会删除提示。风险提示依据名称和工具声明，仅供参考。
+- **批量**　按审批方式或关键词筛选，再勾选工具。高级视图还可一次设置某个服务的匹配结果或全部已加载工具。先看按钮标出的数量。整批校验通过后一次保存。
+- **提示**　在「AI 问你时显示什么」中填写对象、动作和影响。可用 `{{title}}` 或 `{{document.name}}` 引用本次参数。DSH 原生权限卡片会展示参数预览，敏感字段按名称遮盖，未标记的正文仍可能可见。
+- **备份**　在「默认审批、导入与备份」导出规则与提示。导入确认后整体替换，文件不含连接和凭据配置，但可能含你写入的提示原文。「恢复默认设置」会清除规则和提示，保留服务、显示名及凭据。请先导出备份。
 
-### 输入网址连接（推荐）
+## 添加和维护服务
 
-点击 **添加服务 → 输入网址连接**，粘贴服务网址，例如 `https://example.com/mcp`。插件会先做一次连接检测（只做 MCP `initialize` / `tools/list`，不会调用任何工具），然后按结果引导：
+![添加服务的四种方式](docs/screenshots/add-service.png)
 
-- **不需要登录**：直接显示发现的服务和工具数，点「连接」即可。
-- **需要登录**：自动识别认证方式，并给出对应选项：
-  - **用浏览器登录**：插件会自动生成 OAuth 配置（不需要手填凭据键、Client ID、Scope），打开浏览器完成登录后自动连接。
-  - **我有访问令牌**：粘贴令牌后验证并连接；令牌保存在 DSH 凭据中，服务配置里只写 `${credential:名称}` 引用，不会明文保存，也不会再次显示。
-  - **用户名和密码**：服务明确要求 Basic 认证时显示。
-- **连不上**：用一句话说明原因（地址不对、没有权限、网络问题），原始错误收在「查看详情」里。
+简洁视图提供四种方式。开启高级选项会直接打开详细表单，另有「从 JSON 导入」入口。
 
-检测结果会提议一个服务显示名，可以改；内部标识由插件自动生成（之后的「高级设置」里可以改）。旧入口 **粘贴配置 / 选择 .json 文件 / 手动设置** 仍然保留在下面，需要批量导入或配置 stdio 服务时照常使用。
+| 方式 | 适用场景 |
+| --- | --- |
+| 输入网址连接 | 提供方给出 Streamable HTTP 地址。先检测，再选择连接或登录。 |
+| 粘贴配置 | 已拿到一段 JSON，可先预览再导入。 |
+| 选择 .json 文件 | 从文件批量导入，核对同名服务的跳过或覆盖选择。 |
+| 手动设置 | 填写本地 stdio 命令或远程地址，以及必要的环境变量、请求头或 OAuth 选项。 |
 
-### 添加服务的 JSON 格式
-
-![添加服务](https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/docs/screenshots/add-service.png)
-
-*添加服务：输入网址（推荐），或粘贴配置、选择文件、手动设置。*
-
-例如，Claude Desktop / Cursor 风格的配置可以直接粘贴：
+支持 `mcpServers`、`servers` 或直接按服务名组织的映射。暂不支持旧式 SSE 传输。下面的示例需要替换网址并预先配置凭据。
 
 ```json
 {
   "mcpServers": {
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-    },
-    "remote": {
-      "url": "https://example.com/mcp",
+    "notes": {
+      "url": "https://notes.example.com/mcp",
       "headers": { "Authorization": "Bearer ${credential:MY_TOKEN}" }
     }
   }
 }
 ```
 
-导入前会先校验并预览；同名服务可以选择跳过或覆盖。也支持：
+![服务管理示例](docs/screenshots/server-management.png)
 
-- `{"servers": { ... }}`（DSH MCP 管理器格式）
-- `{"服务名": { "command": "..." }}` 或 `{"服务名": { "url": "..." }}`
+- 网址向导支持浏览器 OAuth、访问令牌及服务要求的 Basic 登录。没有弹出浏览器时可手动打开登录页或复制链接。授权取消、失败或超时后可重试。卡片重新登录后，已暂停的服务需要手动启用。
+- 可置顶或排序服务。当前状态与上次连接测试分开显示，测试详情包含可用的耗时信息。失败时检查地址、凭据或本地启动命令。工具列表为空时，先确认服务已启用、会话已打开以及工具已加载。
+- 修改显示名不影响规则。修改内部标识时可迁移默认策略、工具规则和提示。DSH 重写或缩短工具名时可能无法可靠迁移。不迁移会保留原离线规则。删除服务并清除策略后，重建同名服务将使用适用的默认值。想保留设置时请暂停服务。
 
-暂不支持 SSE 传输。
+![高级视图示例](docs/screenshots/advanced-view.png)
 
-### 自定义提示内容
+## 调用记录
 
-点 **AI 问你时显示什么**，可以填写「涉及内容 / 它会做什么 / 可能的影响」，并用 `{{参数名}}` 或 `{{父字段.子字段}}` 引用本次真实参数。编辑时会显示预览。
+![调用记录示例](docs/screenshots/history.png)
 
-留空也可以：系统会自动使用工具描述和本次参数，并提醒「尚未填写影响说明」。
+**默认关闭。** 开启后，打开页面或点击该页的「刷新」查看新记录。按本地日期、服务和审批结果筛选，展开查看参数名与类型，导出当前匹配的 JSON。频次包含未执行的请求。批准与执行成功分别记录，耗时从进入执行阶段开始计算。未收到对应审批事件时显示「未确认」。没有进入工具管线或没有结束事件的调用可能缺失。
 
-## 注意事项
+保留期可选 7、30 或 90 天，最多 2,000 条。关闭记录会停止新增，已有数据仍按期限清理。「清空记录」会删除全部本地记录。
 
-- 审批设置和可选的界面显示名保存在当前 profile 的 `.mcp-approval-manager/policies.json`。审批按工具名 `mcp__<服务名>__<工具名>` 记录，在当前 profile 内生效。
-- 工具暂时离线时设置仍会保留；服务重新连接且工具名不变时会继续生效。修改内部服务标识或工具名后，不会继承旧设置。
-- 审批只增加一层人工确认，不放松 DSH 或其他插件的规则；其他规则先拒绝的调用仍会被拒绝。
-- 停用或卸载本插件后，所有审批开关都会失效。
-- 只管理 DSH MCP 管理器中的 `mcp__*` 工具，不接管 `bash` 等内置工具。
-- 使用 `toolLoading: on-demand` 的服务，只有已加载到 DSH 工具注册表中的工具会出现在列表里；加载后可以在这里设置审批。
-- 工具列表来自当前活动的 Agent 作用域。刚启动 DSH、还没有打开任何会话时，列表可能为空；打开会话后点「刷新」即可。
-- 服务配置通过 DSH 的 ConfigEditor 写入 MCP 管理器的 `servers` 配置；连接、重连、测试和 OAuth 由 DSH MCP 管理器执行。
-- 凭据建议写成 `${credential:名称}` 引用 DSH 凭据，或使用 OAuth。管理页面不会在服务列表中显示环境变量和请求头的值。
+## 网络与隐私
 
-## 数据与隐私
+- 界面通过仅 DSH 所有者可用的同源 API 获取状态和保存设置。插件没有遥测。网址探测可发送 MCP 初始化与列举工具请求、读取认证挑战和 OAuth 元数据、跟随重定向。探测不调用业务工具。浏览器登录还涉及授权页、回调、客户端注册和令牌交换。只连接可信地址。
+- 服务配置由 DSH ConfigEditor 管理。向导将令牌或 Basic 凭据写入 DSH 凭据存储，配置中写引用。手动表单和 JSON 中的明文可能直接进入配置。授权记录及客户端注册缓存由 DSH 管理。暂停服务会保留授权，删除服务时会尝试清理不再由其他服务引用的向导凭据。
+- 当前 profile 的 `.mcp-approval-manager/` 保存 `policies.json`、最近可读副本 `policies.json.bak`、必要的异常副本和可选的 `history.json`。策略文件异常时暂停写入，在询问模式下逐次确认。可用时从备份恢复，否则修复文件后重启 DSH。请在回退旧版前另存策略，旧版无法识别默认规则。
+- 记录仅保存时间、服务名、工具名、审批与执行结果、耗时和有限的参数结构。不会保存参数值、响应正文、会话 ID 或令牌。工具名和字段名也可能涉及隐私。分享日志或导出文件前请复核。排序、置顶与高级视图偏好保存在本地浏览器。
 
-- 不收集遥测，也没有额外网络请求。工具调用只会发往你配置的 MCP 服务（OAuth 流程由 DSH 发起）。
-- 插件在 Host 中提供一个仅 DSH 所有者可访问的同源管理 API，用于读取状态、切换开关和保存服务配置。
-- 插件只读写自己的 `.mcp-approval-manager/policies.json`（包含审批设置与可选的服务显示名）以及 DSH 自己的 MCP 服务配置。用网址添加服务时，输入的访问令牌或用户名密码保存在 DSH 的凭据存储中（自动生成的 `MCP_APPROVAL_…` 引用），配置里只保存 `${credential:…}` 引用；删除该服务时会清理对应的凭据。
+## 开发与验证
 
-## 常见问题
-
-**安装后看不到「MCP 管理器」入口？**
-
-确认插件已启用，然后刷新或重新打开 DSH。
-
-**打开了「每次先问我」，AI 还是没有询问？**
-
-先检查当前会话是否使用「完全权限」模式。完全权限下审批不会生效。
-
-**权限管理里的工具列表是空的？**
-
-先到「服务管理」连接服务，并打开一个会话后点击「刷新」。使用 `on-demand` 的服务只显示已加载的工具。
-
-## 开发
-
-纯 ESM JavaScript，无需构建。运行单元测试：
+仓库包含生成好的 `client.js`。修改 `src/client/` 后执行 `npm run build`。Host 入口位于 `index.js`，服务、HTTP、策略、提示、会话与历史模块位于 `lib/`。
 
 ```sh
-node --test test/*.test.mjs
+npm run build
+npm run check
+npm run market:online
+node scripts/check-compat.mjs 0.3.0-rc.4
+node scripts/check-compat.mjs 0.4.0-rc.1
 ```
 
-| 文件 | 说明 |
-| --- | --- |
-| `index.js` | Host 入口：审批拦截、持久化、管理 API |
-| `client.js` | Web 界面 |
-| `lib/prompt.js` | 权限提示文字生成与敏感参数隐藏 |
-| `lib/policies.js` | 审批策略与显示名存储 |
-| `lib/json-import.js` | MCP 配置 JSON 解析与校验 |
-| `locale/`、`icon.svg` | 插件元数据与图标 |
-
-## 许可证
-
-[MIT](LICENSE)
-
-## 收录声明
-
-本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+最后三条命令只读访问 npm。详见[市场索引与发布检查](docs/market-sync.md)。项目采用 [MIT](LICENSE) 许可，授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库并展示插件信息。

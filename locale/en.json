@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "MCP Manager",
-    "description": "Manage MCP servers and turn on per-tool human approval for any MCP tool. With approval on, DSH's own permission prompt states the object, the action, the user interaction and impact, and the real arguments of that call. The tool runs only after Allow once; the next call asks again. The MCP Manager panel in the sidebar adds, edits, enables, disables, removes, restarts and probes servers, starts OAuth authorization, and edits each tool's approval switch and optional prompt note. In a Full access session, these approval switches do not apply and calls are allowed through. The Servers page can also import MCP servers from mcpServers / servers style JSON."
+    "description": "Connect MCP services by URL, JSON or manual setup. Test connections, sign in with OAuth and require one-time approval for individual tools. Full access bypasses these prompts. Set global and server defaults, edit selected tools, migrate policies on rename, and back up or restore rules. Optional local history is off by default."
   }
 }

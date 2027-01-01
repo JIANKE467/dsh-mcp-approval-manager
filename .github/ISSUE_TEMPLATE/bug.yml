@@ -1,0 +1,27 @@
+name: 问题反馈
+description: 报告连接、审批或界面异常
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请删除令牌、密码、授权网址、私人路径和真实参数。请勿上传完整配置或调用记录。
+  - type: input
+    id: environment
+    attributes:
+      label: 系统、DSH 和插件版本
+      placeholder: macOS / DSH 版本 / MCP 管理器版本 / Desktop 或 Web
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请注明传输协议、会话权限、工具加载方式及是否使用 Agent。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果与实际现象
+    validations:
+      required: true
