@@ -2,13 +2,17 @@ name: GitHub release from annotated tag
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['.github/workflows/github-release.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     outputs:
-      requested: ${{ steps.tag.outputs.requested }}
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.tag.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,27 +24,39 @@ jobs:
           package-manager-cache: false
       - id: tag
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
-          test "$(git tag --list "$GITHUB_REF_NAME" --format='%(contents:subject)')" = "GitHub Release $GITHUB_REF_NAME" || exit 0
-          git merge-base --is-ancestor HEAD origin/main
-          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          tag="v$(node -p "require('./package.json').version")"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$tag" = "$GITHUB_REF_NAME"; fi
+          # A tag-triggered checkout can point the local ref at the peeled commit.
+          git fetch --no-tags origin "refs/tags/$tag"
+          test "$(git cat-file -t FETCH_HEAD)" = tag || exit 0
+          git cat-file tag FETCH_HEAD | sed '1,/^$/d' > "$RUNNER_TEMP/tag.txt"
+          test "$(head -n 1 "$RUNNER_TEMP/tag.txt")" = "GitHub Release $tag" || exit 0
+          sha=$(git rev-parse 'FETCH_HEAD^{commit}')
+          git merge-base --is-ancestor "$sha" origin/main
+          git checkout --detach "$sha"
+          test "$tag" = "v$(node -p "require('./package.json').version")"
           npm run check
-          echo "requested=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
   release:
     needs: verify
-    if: needs.verify.outputs.requested == 'true'
+    if: needs.verify.outputs.tag != ''
     permissions:
       contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          SHA: ${{ needs.verify.outputs.sha }}
         run: |
-          test "$(git rev-list -n 1 "$GITHUB_REF_NAME")" = "$(git rev-parse HEAD)"
-          git tag --list "$GITHUB_REF_NAME" --format='%(contents:body)' > "$RUNNER_TEMP/notes.md"
+          test "$(git rev-list -n 1 "$TAG")" = "$SHA"
+          git tag --list "$TAG" --format='%(contents:body)' > "$RUNNER_TEMP/notes.md"
           grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
