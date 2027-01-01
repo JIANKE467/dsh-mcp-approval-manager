@@ -27,3 +27,7 @@
 需要维护者在 GitHub 配置受保护的 npm 环境、限制允许的标签和审批人，并在 npm 将仓库、工作流文件名和环境绑定为[可信发布者](https://docs.npmjs.com/trusted-publishers/)。索引更新 PR 需要仓库允许 Actions 创建拉取请求。当前未更改这些线上设置。
 
 获得发布授权后，工作流只接受已存在的正式标签与同名确认输入，且标签须与清单版本一致。通过检查后才会通过 OIDC 发布到 npm，再用 [GitHub CLI](https://cli.github.com/manual/gh_release_create) 为原标签生成发布说明。索引脚本以 npm latest、实际发布时间和 DSH 引擎范围为依据，创建独立的索引更新 PR，保留人工合并。若发布成功后后续步骤失败，只重跑失败的任务，避免重复发布。
+
+### 单独发布 GitHub 源码
+
+只有推送带注释的正式标签，且注释首行严格为 `GitHub Release vX.Y.Z` 时，`github-release.yml` 才会使用后续正文创建 GitHub Release。版本必须与清单一致，提交必须已进入 main 并通过测试。这个入口不会发布 npm 或修改索引。普通标签仍可配合上面的手动工作流使用。
