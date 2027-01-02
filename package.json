@@ -1,6 +1,6 @@
 {
   "name": "dsh-mcp-approval-manager",
-  "version": "1.3.3",
+  "version": "1.4.0",
   "description": "Manage MCP permissions in DeepSeek Harness with per-tool approvals, bulk editing, server and global defaults, and optional local call history.",
   "license": "MIT",
   "author": "JIANKE467",

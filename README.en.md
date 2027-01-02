@@ -10,7 +10,7 @@ Set MCP permissions per tool, even within the same server. For example, let AI r
 
 ![Read directly and require approval for edits and deletions](docs/screenshots/permission-management.png)
 
-Screenshots use sample data from the development build. In npm 1.3.3, add a server under **Servers** and change its tools under **Tool approval**.
+This guide covers version 1.4.0. Screenshots use sample data.
 
 ## Install
 
@@ -47,7 +47,7 @@ A tool override takes priority over its server default, then the global default.
 
 Renaming the display label leaves rules intact. When changing a server ID you can migrate defaults, tool rules and notes. Rewritten tool names may prevent migration. Skipping migration keeps the old rules offline. Pause to retain settings. Confirming deletion clears the server’s rules.
 
-## On-demand loading (development build)
+## On-demand loading
 
 Choose **More → On-demand** on a server. DSH connects and lists tool names as usual, then loads complete definitions when needed. This can save context at the cost of an extra step on first use. Switching modes may reconnect enabled servers.
 
