@@ -119,4 +119,4 @@ node scripts/check-compat.mjs 0.4.0-rc.1
 最后三条命令只读访问 npm。详见[市场索引与发布检查](docs/market-sync.md)。项目采用 [MIT](LICENSE) 许可，授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库并展示插件信息。
 
 
-「本项目授权 DSH Plugin（https://dsh-plugin.org/）收录本仓库，并在该站展示插件信息」
+「本项目授权 DSH Plugin（https://dsh-plugin.org/ ）收录本仓库，并在该站展示插件信息」
