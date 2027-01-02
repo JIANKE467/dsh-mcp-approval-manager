@@ -22,12 +22,12 @@
     {
       "name": "dsh-mcp-approval-manager",
       "title": {
-        "en": "MCP Manager",
-        "zh": "MCP 管理器"
+        "en": "MCP Manager · Tool Permissions",
+        "zh": "MCP 管理器 · 权限管理与工具审批"
       },
       "description": {
-        "en": "Connect MCP services by URL, JSON or manual setup. Test connections, sign in with OAuth and require one-time approval for individual tools. Full access bypasses these prompts. Set global and server defaults, edit selected tools, migrate policies on rename, and back up or restore rules. Optional local history is off by default.",
-        "zh": "通过网址、JSON 或手动设置连接 MCP 服务，支持连接测试和 OAuth 登录。可按工具要求每次调用前人工确认。完全权限会跳过这些提示。可设置全局和服务默认策略，批量修改工具权限，改名时迁移策略，备份与恢复审批设置。可选的本地调用记录默认关闭。"
+        "zh": "为 DeepSeek Harness 提供 MCP 权限管理与工具审批。每个工具都能设为「直接使用」或「每次询问」。「允许一次」仅对本次调用生效。支持批量设置、服务与全局默认规则、OAuth 登录和可选的本地调用记录。「完全权限」会跳过询问。",
+        "en": "Manage MCP permissions per tool in DeepSeek Harness. Choose direct use or approval before every call. Edit rules in bulk and set server or global defaults for new tools. Supports OAuth sign-in and optional local MCP history. Full access skips approval prompts."
       },
       "icon": "https://raw.githubusercontent.com/JIANKE467/dsh-mcp-approval-manager/main/icon.svg",
       "author": "JIANKE467",

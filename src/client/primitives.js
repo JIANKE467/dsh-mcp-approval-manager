@@ -44,9 +44,7 @@
           label = t('statusUnknown'); tone = 'idle'
       }
       return h('span', { className: `mcpa-chip mcpa-chip--${tone}`, title: detail || label },
-        h('span', { className: 'mcpa-dot', 'aria-hidden': 'true' }),
         label,
-        detail ? h('span', null, ` · ${detail}`) : null,
       )
     }
 

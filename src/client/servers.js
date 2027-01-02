@@ -46,7 +46,7 @@
       )
     }
 
-    function ServerCard({ server, t, busy, callbacks, advanced, state, change, pinned, togglePin }) {
+    function ServerCard({ server, t, busy, callbacks, advanced, state, change, pinned, togglePin, tools, folded, selecting, toggleBatch, toggleFold, children }) {
       const [deleteOpen, setDeleteOpen] = useState(false)
       const [probeResult, setProbeResult] = useState(null)
       const probeSequence = useRef(0)
@@ -80,7 +80,7 @@
       const busyKey = key => Boolean(busy[`server:${server.name}:${key}`])
       const anyBusy = ['restart', 'probe', 'toggle', 'delete', 'auth'].some(key => busyKey(key))
       const failed = status.state === 'failed'
-      const readable = status.state !== 'failed' && !errorText
+      const [more, setMore] = useState(false)
       const transportLabel = server.transport === 'streamable-http' ? t('fieldHttp') : (server.transport === 'stdio' ? t('fieldStdio') : '')
       const copyDiagnostics = async () => {
         const text = JSON.stringify({
@@ -164,46 +164,34 @@
         ),
       ) : null
 
-      const primaryActions = h('div', { className: 'mcpa-actions-primary' },
-        !failed && server.enabled !== false ? h('button', {
-          type: 'button', className: 'mcpa-btn mcpa-btn-primary',
-          onClick: () => callbacks.viewTools(server),
-        }, t('viewTools')) : null,
-        failed ? restartButton(true) : null,
-        failed ? editButton(t('checkSettings')) : null,
-        server.editable !== false && server.enabled === false ? disableButton(true) : null,
-      )
-
-      const advancedActions = h('div', { className: 'mcpa-server-actions' },
-        server.enabled !== false ? h('button', {
-          type: 'button', className: 'mcpa-btn',
-          onClick: () => callbacks.viewTools(server),
-        }, t('viewTools')) : null,
-        restartButton(false), probeButton(false), editButton(), disableButton(false), deleteButton(),
-      )
-
-      const simpleMore = h('details', { className: 'mcpa-more' },
-        h('summary', { className: 'mcpa-btn' }, t('moreActions')),
-        h('div', { className: 'mcpa-more-menu' },
-          failed ? null : restartButton(false),
-          failed ? null : probeButton(false),
-          failed ? editButton() : null,
-          server.editable !== false && server.enabled !== false ? disableButton(false) : null,
-          deleteButton(),
-        ),
-      )
-
+      const count = tools.filter(tool => tool.approval).length
+      const promptLogin = activeAttempt || !hasGrant || attempt?.lastError || failed
       return h('div', { className: 'mcpa-card mcpa-server' },
         h('div', { className: 'mcpa-server-head' },
           h('span', { className: 'mcpa-server-name' }, label),
+          h(StatusChip, { server, t }),
           server.toolLoading === 'on-demand' ? h('span', { className: 'mcpa-badge' }, t('onDemandBadge')) : null,
           server.editable === false ? h('span', { className: 'mcpa-badge' }, t('serverReadonly')) : null,
-          h(StatusChip, { server, t }),
-          button(t(pinned ? 'unpin' : 'pin'), () => togglePin(server.name)),
-        ),
-        state && !state.storeLoadError ? h('div', { className: 'mcpa-row-actions' },
-          defaultPicker(t, state, server.name, change, Boolean(busy.rules)),
-          server.toolLoading === 'on-demand' ? h('span', null, t('deferredHint')) : null) : null,
+          tools.length ? h('span', { className: 'mcpa-group-meta' }, count ?
+            t('groupMeta', { tools: tools.length, enabled: count }) : t('directAll', { n: tools.length })) : null,
+          h('div', { className: 'mcpa-head-actions' },
+            failed ? restartButton(true) : null,
+            server.enabled === false ? disableButton(true) : null,
+            tools.length || selecting ? button(t(selecting ? 'doneBatch' : 'batch'), toggleBatch, Boolean(busy.rules)) : null,
+            h('button', { type: 'button', className: 'mcpa-btn', 'aria-expanded': more, onClick: () => setMore(!more) }, t('moreActions')),
+            tools.length && !selecting ? h('button', { type: 'button', className: 'mcpa-btn',
+              'aria-expanded': !folded, onClick: toggleFold }, t(folded ? 'expand' : 'collapse')) : null)),
+        more ? h('div', { className: 'mcpa-ops' },
+          h('div', { className: 'mcpa-row-actions' },
+            defaultPicker(t, state, server.name, change, Boolean(busy.rules)),
+            button(t(pinned ? 'unpin' : 'pin'), () => togglePin(server.name)),
+            editButton(), server.editable !== false ? probeButton(false) : null,
+            !failed && server.enabled !== false && server.configured !== false && !server.unmanaged ? restartButton(false) : null,
+            server.enabled !== false ? disableButton(false) : null, deleteButton()),
+          !promptLogin ? authBlock : null) : null,
+        promptLogin ? authBlock : null,
+        !tools.length && !failed && (!oauthConfigured || !promptLogin) && server.enabled !== false ?
+          h('p', { className: 'mcpa-field-hint' }, emptyReason({ servers: [server] }, t)) : null,
         failed ? h('div', { className: 'mcpa-error-block' },
           h('div', null, diagnosis(errorText, t)),
           advanced ? h('div', null, errorText) : null,
@@ -231,9 +219,6 @@
           errorText ? h('span', { className: 'mcpa-error-text' }, t('lastError', { message: errorText })) : null,
           cleanupError ? h('span', { className: 'mcpa-error-text' }, t('probeCleanupFailed', { message: cleanupError })) : null,
         ) : null,
-        advanced ? null : primaryActions,
-        authBlock,
-        advanced ? advancedActions : (server.editable !== false ? h('div', { className: 'mcpa-actions-primary', style: { marginTop: '8px' } }, simpleMore) : null),
         probeMessage ? h('div', { className: `mcpa-notice mcpa-notice--${probeMessage.ok ? 'ok' : 'error'}`, role: 'status' },
           h('div', { className: 'mcpa-notice-text' },
             h('div', null, t('lastProbe') + ' · ' + probeMessage.text),
@@ -244,6 +229,7 @@
           ),
           h('button', { type: 'button', className: 'mcpa-link mcpa-link-muted', onClick: clearProbe }, t('noticeDismiss')),
         ) : null,
+        children,
         deleteOpen ? h(ConfirmDialog, {
           title: t('serverDeleteTitle', { name: label }),
           body: t('serverDeleteBody'),

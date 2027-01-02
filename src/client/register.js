@@ -21,6 +21,15 @@
           try { return (ctx.get?.('uiSession') ?? ctx.uiSession)?.adapter?.current?.getSnapshot()?.key ?? '' }
           catch { return '' }
         }
+        // Use the same session command as the DSH conversation permission picker.
+        switchWorkspace = async id => {
+          if (!id || id !== selectedSession()) return false
+          const sessions = ctx.get?.('sessions') ?? ctx.sessions
+          const live = sessions?.binding?.(id)?.session
+          if (!live?.command || id !== selectedSession()) return false
+          const result = await live.command('/permission workspace-write')
+          return Boolean(result?.ok && result.value?.matched)
+        }
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main', key: NS, locale: NS,
         }, ManagerPage))

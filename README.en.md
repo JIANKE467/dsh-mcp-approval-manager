@@ -1,10 +1,16 @@
-# MCP Manager for DeepSeek Harness
+# MCP Manager for DeepSeek Harness · Per-tool permissions
 
 [中文](README.md) · [Changelog](CHANGELOG.md) · [npm](https://www.npmjs.com/package/dsh-mcp-approval-manager)
 
-Connect MCP servers and decide which tools should ask before each call. For example, allow reading a note directly and require confirmation before editing or deleting it. This guide covers version 1.3.3, including approval defaults, bulk selection and optional local history.
+**You decide which tools AI can use directly and which require your approval.**
 
-**Full access bypasses approval prompts.** Use an asking session to require confirmation. The plugin preserves denials from DSH and other policies. It applies to MCP tools only.
+Set MCP permissions per tool, even within the same server. For example, let AI read files directly and ask before editing or deleting them. If you approve a deletion once, AI will ask again next time.
+
+**Full access skips these prompts.** Choose the workspace-write preset in your conversation. The initial default is direct use. Rules apply to whole MCP tools and preserve denials from DSH and other policies.
+
+![Read directly and require approval for edits and deletions](docs/screenshots/permission-management.png)
+
+Screenshots use sample data from the development build. In npm 1.3.3, add a server under **Servers** and change its tools under **Tool approval**.
 
 ## Install
 
@@ -24,7 +30,7 @@ Enable the plugin, restart DSH and open **MCP Manager**. A full restart also res
 
 ## Connect a server
 
-The simple view offers four choices under **Servers**. Enter a Streamable HTTP URL, paste JSON, choose a JSON file, or enter a stdio command or URL manually. Advanced mode opens the detailed form and has a separate JSON importer. It accepts `mcpServers`, `servers` or a plain name-to-server map. Review duplicate names before importing. Legacy SSE is unsupported.
+Use **Add server** to enter a Streamable HTTP URL, paste JSON, choose a JSON file or configure a local command or remote URL manually. JSON import accepts `mcpServers`, `servers` or a plain name-to-server map. Review duplicate names before importing. Legacy SSE is unsupported.
 
 The URL wizard detects login requirements. Use browser OAuth, a token or Basic authentication when offered. If a popup is blocked, open the login page or copy its link. Retry cancelled or failed attempts. A paused service can require manual reactivation after login. Connection tests show a separate result and timing. Check credentials, endpoint and local command if a connection fails.
 
@@ -35,7 +41,7 @@ The URL wizard detects login requirements. Use browser OAuth, a token or Basic a
 A tool override takes priority over its server default, then the global default. The initial default is direct use. New and on-demand tools inherit defaults before discovery. The list combines tools available to active agents. Rules follow the public tool name across the profile. If the session is unknown, check the permission mode in DSH.
 
 1. Enable approval for a read-only tool and try it in an asking session. Allowing once applies to one request. Rejection or cancellation blocks that call.
-2. Search or filter by approval mode and select tools. Advanced mode offers separate batches for matching and all loaded tools. Check the count on the button before applying.
+2. Search or filter by approval mode and select tools. Bulk edit offers separate batches for matching and all loaded tools. Check the count on the button before applying.
 3. Review the suggested risk hints. They use names and annotations and can be incomplete. Customize object, action and impact with placeholders such as `{{document.name}}`. Restoring inheritance keeps the note. Clearing a policy removes it.
 4. Export a backup before resetting or replacing rules. Exports include custom notes and exclude server configurations and credentials. Reset keeps your servers. If settings become unreadable, asking sessions require confirmation for each MCP call until the file is repaired or restored.
 
@@ -43,7 +49,7 @@ Renaming the display label leaves rules intact. When changing a server ID you ca
 
 ## History and privacy
 
-Recording is **off by default**. Enable it in **Call history** and refresh to see new entries. Filter by local date, server or decision, view request counts including blocked calls, and export matches as JSON. Approval and execution outcomes are separate. Duration starts at dispatch. Missing evidence is shown as unknown. Calls without completion events may be absent.
+Recording is **off by default**. Enable it in **Call history** and use **More** to refresh or export entries. Filter by local date, server or decision, view request counts including blocked calls, and export matches as JSON. Approval and execution outcomes are separate. Duration starts at dispatch. Missing evidence is shown as unknown. Calls without completion events may be absent.
 
 The profile stores settings, recovery copies and optional history under `.mcp-approval-manager/`. History retains up to 2,000 rows for 7, 30 or 90 days. Turning it off stops new entries. Retention and manual clearing still apply. Entries include timestamp, names, decision, result, duration and a bounded argument shape. Argument values, responses, tokens and session IDs are omitted. Review names and notes before sharing. View preferences are stored locally in the browser.
 

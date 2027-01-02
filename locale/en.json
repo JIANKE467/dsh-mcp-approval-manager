@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "MCP Manager",
-    "description": "Connect MCP services by URL, JSON or manual setup. Test connections, sign in with OAuth and require one-time approval for individual tools. Full access bypasses these prompts. Set global and server defaults, edit selected tools, migrate policies on rename, and back up or restore rules. Optional local history is off by default."
+    "title": "MCP Manager · Tool Permissions",
+    "description": "Manage MCP permissions per tool in DeepSeek Harness. Choose direct use or approval before every call. Edit rules in bulk and set server or global defaults for new tools. Supports OAuth sign-in and optional local MCP history. Full access skips approval prompts."
   }
 }

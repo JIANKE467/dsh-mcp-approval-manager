@@ -5,10 +5,14 @@
       const [loading, setLoading] = useState(true)
       const [loadError, setLoadError] = useState('')
       const [tab, setTab] = useState('tools')
+      const [searchClosed, setSearchClosed] = useState([])
       const [query, setQuery] = useState('')
       const [filter, setFilter] = useState('')
       const [chosen, setChosen] = useState([])
-      const [collapsed, setCollapsed] = useState([])
+      const [expanded, setExpanded] = useState(null)
+      const [batch, setBatch] = useState(null)
+      const [settings, setSettings] = useState(false)
+      const [showFilter, setShowFilter] = useState(false)
       const [limits, setLimits] = useState({})
       const [review, setReview] = useState(undefined)
       const [order, setOrder] = useState(() => preference('order', 'defaultOrder'))
@@ -22,7 +26,7 @@
         setPins(next)
         persist('pins', next)
       }
-      const resetSearch = () => { setQuery(''); setFilter(''); setChosen([]) }
+      const resetSearch = () => { setQuery(''); setFilter(''); setChosen([]); setSearchClosed([]); setShowFilter(false) }
       const [notice, setNotice] = useState(null)
       const [busy, setBusy] = useState({})
       const [editing, setEditing] = useState(null)
@@ -30,7 +34,6 @@
       const [urlOpen, setUrlOpen] = useState(false)
       const [advanced, setAdvancedState] = useState(readAdvancedPreference)
       const [savedServer, setSavedServer] = useState(null)
-      const didInitTab = useRef(false)
       const reads = useRef({ sequence: 0, pending: false, writes: 0 })
 
       const setAdvanced = useCallback((value) => {
@@ -48,7 +51,8 @@
         tracker.pending = true
         if (!silent) setLoading(true)
         try {
-          const data = await readState(silent ? tracker.revision : '')
+          const session = selectedSession()
+          const data = await readState(silent && session === tracker.binding ? tracker.revision : '')
           if (id !== tracker.sequence) return
           // Slow down idle polling. Active connections and manual refresh reset the delay.
           tracker.skips = data.unchanged && !tracker.active ? Math.min((tracker.previous ?? 0) + 1, 3) : 0
@@ -56,6 +60,7 @@
           if (!data.unchanged) {
             tracker.active = data.servers?.some(server => ['connecting','starting','retrying'].includes(server.status?.state) ||
               ['starting','waiting-browser','exchanging','committing'].includes(server.authorization?.phase))
+            tracker.binding = session
             tracker.revision = data.revision
             setState(data)
           }
@@ -92,12 +97,6 @@
         const timer = setTimeout(() => setNotice(current => current === notice ? null : current), 4500)
         return () => clearTimeout(timer)
       }, [notice])
-
-      useEffect(() => {
-        if (!state || didInitTab.current) return
-        didInitTab.current = true
-        if (state.servers.length === 0) setTab('servers')
-      }, [state])
 
       const withBusy = useCallback(async (key, operation) => {
         const tracker = reads.current
@@ -162,16 +161,6 @@
         } catch (failure) { fail(failure) }
       }, [withBusy, notify, refresh, fail, t])
 
-      const bulkSet = useCallback(async (serverName, tools, enabled) => {
-        try {
-          await withBusy(`group:${serverName}`, async () => {
-            const data = await runAction('setApprovals', { toolNames: tools.map(tool => tool.name), enabled })
-            notify('ok', t(enabled ? 'bulkApprovalOn' : 'bulkApprovalOff', { count: data.count }))
-            await refresh(true)
-          })
-        } catch (failure) { fail(failure) }
-      }, [withBusy, notify, refresh, fail, t])
-
       const serverBusy = useCallback(async (server, key, operation) => {
         return withBusy(`server:${server.name}:${key}`, operation)
       }, [withBusy])
@@ -209,10 +198,6 @@
           } catch (failure) { fail(failure); return null }
         },
         edit: (server) => setEditing({ name: server.name }),
-        viewTools: (server) => {
-          setTab('tools')
-          resetSearch(); setQuery(serverLabelOf(server))
-        },
         toggleServer: async (server) => {
           const enabled = server.enabled === false
           try {
@@ -286,14 +271,6 @@
         return [...map.entries()].sort(([a], [b]) => a.localeCompare(b))
       }, [state, query, filter, serverLabels])
 
-      const serverByName = useMemo(() => {
-        const map = new Map()
-        for (const server of state?.servers ?? []) map.set(server.name, server)
-        return map
-      }, [state])
-
-      const chosenNames = new Set(chosen)
-      const selected = chosen.length ? groups.flatMap(([, tools]) => tools.filter(tool => chosenNames.has(tool.name))) : []
       const ordered = [...(state?.servers ?? [])].sort((a,b) => {
         const diff = Number(pins.includes(b.name)) - Number(pins.includes(a.name))
         if (diff) return diff
@@ -301,34 +278,101 @@
         if (order === 'statusOrder') return Number(b.status?.state === 'connected') - Number(a.status?.state === 'connected')
         return 0
       })
+      for (const name of allByServer.keys()) {
+        if (!serverLabels.has(name)) ordered.push({ name, editable: false, unmanaged: true })
+      }
+      const searching = Boolean(query.trim() || filter)
+      const visible = new Map(groups)
+      const cards = ordered.filter(server => !searching || visible.has(server.name) ||
+        (!filter && [server.name, serverLabelOf(server)].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))))
+      const empty = !ordered.length
+      const add = button(t('addServer'), () => setEditing({ name: null }), false, true)
       const header = h('div', { className: 'mcpa-head' },
-        h('div', null,
-          h('h1', { className: 'mcpa-title' }, t('title')),
-          h('p', { className: 'mcpa-sub' }, t('subtitle')),
-        ),
+        h('h1', { className: 'mcpa-title' }, t('title')),
         h('div', { className: 'mcpa-head-actions' },
-          h('span', { className: 'mcpa-advanced-toggle' },
-            h('span', null, t('showAdvanced')),
-            h(Switch, { checked: advanced, onChange: setAdvanced, label: t('showAdvancedAria') }),
-          ),
-          h('button', { type: 'button', className: 'mcpa-btn', onClick: () => refresh(false), disabled: loading }, t('refresh')),
-        ),
-      )
+          button(t('preferences'), () => setSettings(!settings)),
+          !empty && tab === 'tools' ? add : null))
+      const tabs = h('div', { className: 'mcpa-navigation' },
+        h('div', { className: 'mcpa-tabs', role: 'tablist', 'aria-label': t('title') },
+          ['tools', 'history'].map(id => h('button', {
+            key: id, type: 'button', role: 'tab', className: 'mcpa-tab',
+            'aria-selected': String(tab === id), onClick: () => { setTab(id); setSettings(false) },
+          }, t(id === 'tools' ? 'myServices' : 'history')))),
+        tab === 'tools' && !empty ? h('div', { className: 'mcpa-search' },
+          showFilter || filter ? select(t('filter'), filter, [['', t('all')], ['true', t('approvalOnShort')], ['false', t('approvalOffShort')]],
+            value => { setChosen([]); setFilter(value); setSearchClosed([]); setShowFilter(false) }) :
+            button(t('filterOpen'), () => setShowFilter(true)),
+          h('input', { type: 'search', className: 'mcpa-input mcpa-search-input', value: query,
+            placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
+            onChange: event => { setQuery(event.target.value); setSearchClosed([]); setChosen([]) } }),
+          searching ? button(t('searchClear'), resetSearch) : null) : null)
+      const preferences = settings && state ? h('section', { className: 'mcpa-card mcpa-preferences' },
+        h('div', { className: 'mcpa-head' },
+          h('strong', null, t('preferences')), button(t('close'), () => setSettings(false))),
+        h('div', { className: 'mcpa-row-actions' },
+          select(t('sortBy'), order, ['defaultOrder','nameOrder','statusOrder'].map(k => [k, t(k)]),
+            value => { setOrder(value); persist('order', value) }),
+          t('showAdvanced'), h(Switch, { checked: advanced, onChange: setAdvanced, label: t('showAdvancedAria') }),
+          button(t('refresh'), () => refresh(false), loading)),
+        !state.storeLoadError ? policyPanel(t, state, change, fail, Boolean(busy.rules)) : null,
+        h('p', { className: 'mcpa-field-hint' }, t('mode_' + (state.sessionMode || 'unknown'))),
+        h('p', { className: 'mcpa-field-hint' }, t('riskHint'))) : null
 
-      const tabs = h('div', { className: 'mcpa-tabs', role: 'tablist', 'aria-label': t('title') },
-        h('button', {
-          type: 'button', role: 'tab', className: 'mcpa-tab',
-          'aria-selected': tab === 'tools' ? 'true' : 'false',
-          onClick: () => setTab('tools'),
-        }, t('tabTools'), state ? h('span', { className: 'mcpa-tab-count' }, String(state.tools.length)) : null),
-        h('button', {
-          type: 'button', role: 'tab', className: 'mcpa-tab',
-          'aria-selected': tab === 'servers' ? 'true' : 'false',
-          onClick: () => setTab('servers'),
-        }, t('tabServers'), state ? h('span', { className: 'mcpa-tab-count' }, String(state.servers.length)) : null),
-        h('button', { type: 'button', role: 'tab', className: 'mcpa-tab',
-          'aria-selected': String(tab === 'history'), onClick: () => setTab('history') }, t('history')),
-      )
+      const session = reads.current.binding
+      const switchSession = async () => {
+        try {
+          const ok = await withBusy('permission', () => switchWorkspace(session))
+          if (!ok) fail(Error(t('switchHelp')))
+        } catch { fail(Error(t('switchHelp'))) }
+        await refresh(false)
+      }
+
+      function serviceCard(server) {
+        const name = server.name
+        const tools = visible.get(name) ?? []
+        const all = allByServer.get(name) ?? []
+        const selecting = batch === name
+        const open = expanded ?? [ordered[0]?.name]
+        const folded = !selecting && (searching ? searchClosed.includes(name) : !open.includes(name))
+        const limit = Object.hasOwn(limits, name) ? limits[name] : searching || selecting ? 50 : 4
+        const locked = Boolean(busy.rules || state.storeLoadError)
+        const pending = locked || all.some(tool => busy['tool:' + tool.name])
+        const chosenNames = new Set(chosen)
+        const selected = tools.filter(tool => chosenNames.has(tool.name))
+        const action = (scope, enabled, key) => button(t(key, { count: scope.length, n: scope.length }), () => {
+          if (!enabled && scope.some(tool => hintFor(tool, t) === t('riskRemove')) &&
+            !window.confirm(t('batchCheck', { n: scope.length }))) return
+          return change('setApprovals', { enabled, toolNames: scope.map(tool => tool.name) })
+        }, pending || scope.every(tool => Boolean(tool.approval) === enabled))
+        const controls = selecting ? h('div', { className: 'mcpa-batch' },
+          selected.length ? h('div', { className: 'mcpa-row-actions' },
+            action(selected, true, 'selectedOn'), action(selected, false, 'selectedOff')) :
+            h('div', { className: 'mcpa-row-actions' },
+              tools.length < all.length ? action(tools, true, 'filteredOn') : null,
+              tools.length < all.length ? action(tools, false, 'filteredOff') : null,
+              action(all, true, 'bulkOn'), action(all, false, 'bulkOff'))) : null
+        const toggleBatch = () => {
+          setBatch(selecting ? null : name)
+          setChosen([])
+          if (!open.includes(name)) setExpanded([...open, name])
+        }
+        const toggleFold = () => {
+          if (searching) setSearchClosed(list => toggleList(list, name))
+          else setExpanded(toggleList(open, name))
+        }
+        return h(ServerCard, { key: name, server, t, busy, callbacks, advanced, state, change,
+          pinned: pins.includes(name), togglePin, tools, folded, selecting, toggleBatch, toggleFold },
+          controls,
+          !folded ? tools.slice(0, limit).map(tool => h(ToolRow, {
+            chosen: chosenNames.has(tool.name), selectTool: () => setChosen(list => toggleList(list, tool.name)),
+            inherit: () => change('inheritRule', { toolName: tool.name }), selecting,
+            key: tool.name, tool, t, busy, locked, advanced, serverLabel: serverLabelOf(server),
+            onToggle: toggleTool, onSaveNote: saveNote, onClearPolicy: clearPolicy,
+          })) : null,
+          !folded && tools.length > limit ? h('div', { className: 'mcpa-more' },
+            button(tools.length - limit <= 50 ? t('remaining', { n: tools.length - limit }) : t('moreRows'),
+              () => setLimits(old => ({ ...old, [name]: limit + 50 })))) : null)
+      }
 
       let body = null
       if (loading && !state) {
@@ -367,81 +411,18 @@
           body = h(HistoryPanel, { t, fail })
         } else if (state.storeLoadError && tab === 'tools') {
           body = h(React.Fragment, null, ...warnings)
-        } else if (tab === 'tools') {
-          const enabledCount = state.tools.filter(tool => tool.approval).length
+        } else {
           body = h(React.Fragment, null,
             ...warnings,
-            h('p', { className: 'mcpa-page-hint' }, t('toolsPageHint')),
-            h('p', { className: state.sessionMode === 'ask' ? 'mcpa-field-hint' : 'mcpa-warn-short' }, t('mode_' + (state.sessionMode || 'unknown'))),
-            policyPanel(t, state, change, fail, Boolean(busy.rules)),
-            h('div', { className: 'mcpa-row-actions' },
-              select(t('filter'), filter, [['', t('all')], ['true',t('approvalOnShort')], ['false',t('approvalOffShort')]],
-                value => { setChosen([]); setFilter(value) }),
-              selected.length ? [true, false].map(enabled => button(t(enabled ? 'selectedOn' : 'selectedOff', { n: selected.length }),
-                () => change('setApprovals', { enabled, toolNames: selected.map(t => t.name) }), Boolean(busy.rules))) : null,
-              h('span', { className: 'mcpa-field-hint' }, t('riskHint'))),
-            h('div', { className: 'mcpa-search' },
-              h('input', {
-                type: 'search', className: 'mcpa-input mcpa-search-input', value: query,
-                placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
-                onChange: event => { setQuery(event.target.value); setChosen([]) },
-              }),
-              query.length > 0 ? h('button', { type: 'button', className: 'mcpa-btn', onClick: resetSearch }, t('searchClear')) : null,
-              h('span', { className: 'mcpa-side-label' }, t('toolsSummary', { tools: state.tools.length, enabled: enabledCount })),
-            ),
-            state.tools.length === 0
-              ? h('div', { className: 'mcpa-section' }, h('div', { className: 'mcpa-card' },
-                  h('div', { className: 'mcpa-empty' },
-                    h('div', { className: 'mcpa-empty-title' }, t('noTools')),
-                    h('div', null, emptyReason(state, t)),
-                    h('div', { className: 'mcpa-row-actions' },
-                      h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setTab('servers') }, t('tabServers')),
-                    ),
-                  ),
-                ))
-              : (groups.length === 0
-                ? h('div', { className: 'mcpa-section' }, h('div', { className: 'mcpa-card' }, h('div', { className: 'mcpa-empty' },
-                    h('div', { className: 'mcpa-empty-title' }, t('toolSearchEmpty', { query: query.trim() })),
-                    h('button', { type: 'button', className: 'mcpa-link', onClick: resetSearch }, t('searchClear')),
-                  )))
-                : h('div', { className: 'mcpa-section' }, groups.map(([serverName, tools]) => {
-                    const server = serverByName.get(serverName)
-                    const all = allByServer.get(serverName) ?? tools
-                    const limit = limits[serverName] ?? 50
-                    const folded = collapsed.includes(serverName)
-                    const locked = Boolean(state.storeLoadError || busy.rules || busy[`group:${serverName}`])
-                    const pending = locked || all.some(tool => busy[`tool:${tool.name}`])
-                    const bulkButton = (scope, enabled, key) => h('button', {
-                      type: 'button', className: 'mcpa-btn',
-                      disabled: pending || scope.every(tool => Boolean(tool.approval) === enabled),
-                      onClick: () => bulkSet(serverName, scope, enabled),
-                    }, t(key, { count: scope.length }))
-                    const groupEnabled = tools.filter(tool => tool.approval).length
-                    const groupLabel = server ? serverLabelOf(server) : (serverLabels.get(serverName) || humanizeName(serverName))
-                    return h('div', { className: 'mcpa-card', key: serverName },
-                      h('div', { className: 'mcpa-group-head' },
-                        h('span', { className: 'mcpa-group-name' }, groupLabel),
-                        button(t(folded ? 'expand' : 'collapse'), () => setCollapsed(toggleList(collapsed, serverName))),
-                        server ? defaultPicker(t, state, serverName, change, locked) : null,
-                        server ? h(StatusChip, { server, t }) : h('span', { className: 'mcpa-chip mcpa-chip--idle' }, t('statusUnknown')),
-                        advanced ? h('code', { className: 'mcpa-mono' }, serverName) : null,
-                        h('span', { className: 'mcpa-group-meta' }, t('groupMeta', { tools: tools.length, enabled: groupEnabled })),
-                      ),
-                      advanced ? h('div', { className: 'mcpa-row-actions', style: { marginTop: '0', marginBottom: '6px' } },
-                        tools.length < all.length ? bulkButton(tools, true, 'filteredOn') : null,
-                        tools.length < all.length ? bulkButton(tools, false, 'filteredOff') : null,
-                        bulkButton(all, true, 'bulkOn'),
-                        bulkButton(all, false, 'bulkOff'),
-                      ) : null,
-                      !folded && tools.slice(0, limit).map(tool => h(ToolRow, {
-                        chosen: chosenNames.has(tool.name), selectTool: () => setChosen(list => toggleList(list, tool.name)),
-                        inherit: () => change('inheritRule', { toolName: tool.name }),
-                        key: tool.name, tool, t, busy, locked, advanced, serverLabel: groupLabel,
-                        onToggle: toggleTool, onSaveNote: saveNote, onClearPolicy: clearPolicy,
-                      })),
-                      !folded && tools.length > limit ? button(t('moreRows'), () => setLimits(old => ({ ...old, [serverName]: limit + 50 }))) : null,
-                    )
-                  }))),
+            state.sessionMode === 'never' ? h('div', { className: 'mcpa-mode', role: 'alert' },
+              t('mode_never'), button(t('workspaceWrite'), switchSession, Boolean(busy.permission))) :
+              state.sessionMode !== 'ask' && !empty ? h('p', { className: 'mcpa-field-hint' }, t('mode_unknown')) : null,
+            empty ? h('div', { className: 'mcpa-empty' },
+              h('h2', { className: 'mcpa-empty-title' }, t('firstService')),
+              h('p', null, t('helpWhat')), add,
+              h('details', null, h('summary', null, t('aboutMcp')), t('aboutText'))) :
+              cards.length ? h('div', { className: 'mcpa-section' }, cards.map(serviceCard)) :
+                h('div', { className: 'mcpa-empty' }, t('toolSearchEmpty', { query: query.trim() }), button(t('searchClear'), resetSearch)),
             state.offlinePolicies && state.offlinePolicies.length > 0 ? h('div', { className: 'mcpa-section' },
               h('div', { className: 'mcpa-section-head' },
                 h('h2', { className: 'mcpa-section-title' }, t('offlineTitle', { count: state.offlinePolicies.length })),
@@ -455,59 +436,9 @@
               ),
             ) : null,
           )
-        } else {
-          body = h(React.Fragment, null,
-            ...warnings,
-            h('p', { className: 'mcpa-page-hint' }, state.servers.length ? t('serversPageHint') : t('onboarding')),
-            state.servers.length > 1 ? select(t('sortBy'), order, ['defaultOrder','nameOrder','statusOrder'].map(k => [k, t(k)]),
-              value => { setOrder(value); persist('order',value) }) : null,
-            h('div', { className: 'mcpa-section' },
-              h('div', { className: 'mcpa-section-head' },
-                h('h2', { className: 'mcpa-section-title' }, t('serversSummary', { count: state.servers.length })),
-                h('div', { className: 'mcpa-head-actions' },
-                  h('button', { type: 'button', className: 'mcpa-btn', onClick: () => setJsonOpen({ initialText: '' }) }, t('importJson')),
-                  h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setEditing({ name: null }) }, `+ ${t('addServer')}`),
-                ),
-              ),
-              state.servers.length === 0
-                ? h('div', { className: 'mcpa-card' }, h('div', { className: 'mcpa-empty' },
-                    h('div', { className: 'mcpa-empty-title' }, t('noServers')),
-                    h('div', null, t('noServersHint')),
-                    h('div', { className: 'mcpa-row-actions', style: { justifyContent: 'center' } },
-                      h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setEditing({ name: null }) }, t('addServer')),
-                      h('button', { type: 'button', className: 'mcpa-btn', onClick: () => setJsonOpen({ initialText: '' }) }, t('importJson')),
-                    ),
-                  ))
-                : ordered.map(server => h(ServerCard, {
-                    state, change, pinned: pins.includes(server.name), togglePin,
-                    key: server.name, server, t, busy, callbacks, advanced,
-                  })),
-            ),
-          )
         }
       }
 
-      const connectedCount = state ? state.servers.filter(server => server.status?.state === 'connected').length : 0
-      const failedCount = state ? state.servers.filter(server => server.status?.state === 'failed').length : 0
-      const approvalCount = state ? state.tools.filter(tool => tool.approval).length : 0
-      const overview = state && !state.storeLoadError ? h('div', { className: 'mcpa-overview' },
-        h('span', { className: 'mcpa-overview-main' }, t('overviewSummary', { servers: connectedCount, tools: approvalCount })),
-        failedCount > 0 ? h('button', {
-          type: 'button', className: 'mcpa-link mcpa-link-danger',
-          onClick: () => setTab('servers'),
-        }, `${t('overviewFailed', { count: failedCount })} · ${t('overviewViewFailed')}`) : null,
-      ) : null
-      const help = h('details', { className: 'mcpa-help' },
-        h('summary', null, t('helpTitle')),
-        h('div', { className: 'mcpa-help-body' },
-          h('p', null, t('helpWhat')),
-          h('p', null, t('toolsInfo')),
-          h('p', null, t('toolsInfoTwo')),
-          h('p', { className: 'mcpa-info-warning' }, t('toolsInfoAccessMode')),
-          h('p', null, t('helpAdvanced')),
-          h('p', null, t('serversInfo')),
-        ),
-      )
       const saved = savedServer && state ? state.servers.find(server => server.name === savedServer.name) : null
       const savedLabel = saved ? serverLabelOf(saved) : (savedServer?.label ?? '')
       const savedCount = state && savedServer ? state.tools.filter(tool => tool.server === savedServer.name).length : 0
@@ -538,11 +469,10 @@
         h('div', { className: 'mcpa-wrap' },
           header,
           tabs,
-          overview,
-          help,
+          preferences,
           notice ? h('div', { className: `mcpa-notice mcpa-notice--${notice.kind}`, role: notice.kind === 'error' ? 'alert' : 'status' },
             h('span', { className: 'mcpa-notice-text' }, notice.text),
-            h('button', { type: 'button', className: 'mcpa-link mcpa-link-muted', onClick: () => setNotice(null), 'aria-label': t('noticeDismiss') }, '×'),
+            h('button', { type: 'button', className: 'mcpa-link mcpa-link-muted', onClick: () => setNotice(null), 'aria-label': t('noticeDismiss') }, t('close')),
           ) : null,
           tab === 'history' ? null : savedBanner,
           review !== undefined ? h(ConfirmDialog, {
@@ -552,7 +482,6 @@
             onConfirm: () => change('replaceRules', { rules: review ?? { version: 1, tools: {}, defaults: {} }, confirm: true }),
           }) : null,
           body,
-          h('div', { className: 'mcpa-footer' }, t('footer')),
         ),
         editing ? h(ServerForm, {
           key: editing.name ?? (editing.startDirect ? '__add_direct__' : '__add__'),

@@ -393,7 +393,7 @@
         h('div', { className: 'mcpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mcpa-url-title' },
           h('div', { className: 'mcpa-dialog-head' },
             h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-url-title' }, t('urlTitle')),
-            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: closeForm, disabled: phase === 'checking' || phase === 'saving' }, '×'),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: closeForm, disabled: phase === 'checking' || phase === 'saving' }, t('close')),
           ),
           h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('urlHint')),
           content,

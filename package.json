@@ -1,7 +1,7 @@
 {
   "name": "dsh-mcp-approval-manager",
   "version": "1.3.3",
-  "description": "Manage MCP servers, approval defaults, per-tool permissions and optional local call history in DeepSeek Harness",
+  "description": "Manage MCP permissions in DeepSeek Harness with per-tool approvals, bulk editing, server and global defaults, and optional local call history.",
   "license": "MIT",
   "author": "JIANKE467",
   "repository": {
@@ -19,7 +19,14 @@
     "mcp-server",
     "approval",
     "human-in-the-loop",
-    "permissions"
+    "permissions",
+    "mcp-permissions",
+    "mcp-approval",
+    "tool-approval",
+    "mcp-manager",
+    "MCP权限管理",
+    "MCP管理器",
+    "工具审批"
   ],
   "type": "module",
   "scripts": {
@@ -29,6 +36,7 @@
     "market:check": "node scripts/market.mjs",
     "market:online": "node scripts/market.mjs --online",
     "check": "npm run build:check && npm run market:check && npm test",
+    "market:search": "node scripts/check-discovery.mjs",
     "market:audit": "node scripts/audit-channels.mjs"
   },
   "exports": {

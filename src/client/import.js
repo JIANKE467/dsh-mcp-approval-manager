@@ -78,7 +78,7 @@
         },
           h('div', { className: 'mcpa-dialog-head' },
             h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-import-title' }, t('importTitle')),
-            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: importing }, '×'),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: importing }, t('close')),
           ),
           h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('importHint')),
           h('div', { className: 'mcpa-field' },

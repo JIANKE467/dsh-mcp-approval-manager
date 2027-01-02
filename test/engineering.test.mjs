@@ -60,3 +60,16 @@ test('history expires old records when disabled, enforces a row cap and preserve
   await assert.rejects(bad.configure({enabled:true,days:30}))
   assert.equal(await readFile(file,'utf8'),'broken')
 })
+
+test('both marketplace locales match the plugin metadata and foreground tool permissions', async () => {
+  const read = async path => JSON.parse(await readFile(new URL('../' + path, import.meta.url), 'utf8'))
+  const pkg = await read('package.json')
+  const entry = validate(pkg, await read('market/index.json'))
+  for (const lang of ['zh','en']) {
+    const { meta } = await read('locale/' + lang + '.json')
+    assert.equal(meta.title, entry.title[lang])
+    assert.equal(meta.description, entry.description[lang])
+    const phrases = lang === 'zh' ? ['MCP 权限管理', '工具审批', '完全权限'] : ['MCP permissions', 'per tool', 'Full access']
+    for (const phrase of phrases) assert.ok(meta.description.includes(phrase), phrase)
+  }
+})

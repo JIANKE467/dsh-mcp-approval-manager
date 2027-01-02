@@ -8,7 +8,7 @@ const source = await readFile(new URL('../client.js', import.meta.url), 'utf8')
 
 // A minimal hook runner for the unbundled DSH web entry. Each render executes
 // one real component and exposes its child elements and event handlers.
-function harness() {
+function harness(services = {}) {
   let page, plugin, dict, index, poll, now = 0
   const opened = [], copied = []
   const timers = [], effects = [], slots = [], requests = []
@@ -55,6 +55,7 @@ function harness() {
   })
   const t = (key, args = {}) => dict[key].replace(/\{(\w+)\}/g, (_, k) => args[k])
   plugin.apply({
+    ...services,
     effect: fn => fn(),
     locale: { register: (_, d) => { dict = d.zh }, bind: () => t },
     slots: { inject: (_, fn) => fn(), register: ({ name }, C) => { if (name === 'main') page = C } },
@@ -84,8 +85,8 @@ function harness() {
     await tick()
   }
   async function openUrl() {
-    find(n => n.props.role === 'tab' && n.children[0] === '服务管理').props.onClick()
-    button('+ 添加服务').onClick()
+    find(n => n.props.role === 'tab' && n.children[0] === '我的服务').props.onClick()
+    button('添加服务').onClick()
     find(n => n.type?.name === 'ServerForm').props.onOpenUrl()
     const form = find(n => n.type?.name === 'UrlConnectForm')
     component = form.type
@@ -96,7 +97,7 @@ function harness() {
     await button('检测连接').onClick()
   }
   function openCard() {
-    find(n => n.props.role === 'tab' && n.children[0] === '服务管理').props.onClick()
+    find(n => n.props.role === 'tab' && n.children[0] === '我的服务').props.onClick()
     const card = find(n => n.type?.name === 'ServerCard')
     component = card.type
     props = card.props
@@ -117,6 +118,7 @@ function harness() {
       for (const effect of effects) effect()
     }
     commit()
+    button('更多').onClick()
     return { ...props, commit }
   }
   return {
@@ -133,6 +135,7 @@ test('filtered and whole-service actions send exactly one request with the selec
   const ui = harness()
   await ui.mount()
   ui.find(n => n.props.type === 'search').props.onChange({ target: { value: 'edit' } })
+  ui.find(n => n.type?.name === 'ServerCard').props.toggleBatch()
   await ui.button('仅搜索结果 1 个询问').onClick()
   assert.equal(ui.requests.length, 1)
   assert.deepEqual(ui.requests[0], { action: 'setApprovals', payload: { toolNames: ['mcp__docs__edit'], enabled: true } })
@@ -159,9 +162,10 @@ test('a slow earlier refresh cannot replace the new switch value', async () => {
 test('saved banner follows failure, paused and waiting states', async () => {
   const ui = harness()
   await ui.mount()
-  ui.find(n => n.props.role === 'tab' && n.children[0] === '服务管理').props.onClick()
-  ui.button('+ 添加服务').onClick()
+  ui.find(n => n.props.role === 'tab' && n.children[0] === '我的服务').props.onClick()
+  ui.button('添加服务').onClick()
   await ui.find(n => n.type?.name === 'ServerForm').props.onSaved({ name: 'docs' })
+  ui.button('设置').onClick()
   for (const state of ['failed', 'disabled', 'waiting-authorization']) {
     ui.state.servers[0].status.state = state
     await ui.button('刷新').onClick()
@@ -347,11 +351,13 @@ test('only explicitly chosen visible tools enter a filtered batch', async () => 
   const ui = harness()
   ui.state.tools[1].approval = true
   await ui.mount()
+  ui.button('筛选').onClick()
   const select = ui.find(n => n.type === 'select' && n.children.some(o => o.props.value === ''))
   select.props.onChange({target:{value:'false'}})
   const rows = ui.render().filter(n => n.type?.name === 'ToolRow')
   assert.equal(rows.length, 2)
-  rows[1].props.selectTool()
+  ui.find(n => n.type?.name === 'ServerCard').props.toggleBatch()
+  ui.find(n => n.type?.name === 'ToolRow' && n.props.tool.rawName === 'remove' && n.props.selecting).props.selectTool()
   await ui.button('所选 1 个询问').onClick()
   assert.deepEqual(ui.requests[0].payload.toolNames, ['mcp__docs__remove'])
 })
@@ -361,11 +367,13 @@ test('large lists start bounded and collapse without dropping loaded tools', asy
   ui.state.tools = Array.from({length: 1200}, (_,i) => ({...ui.state.tools[0],name:'mcp__docs__t'+i}))
   await ui.mount()
   const count = () => ui.render().filter(n => n.type?.name === 'ToolRow').length
-  assert.equal(count(), 50)
+  assert.equal(count(), 4)
   ui.button('显示更多').onClick()
-  assert.equal(count(), 100)
-  ui.button('折叠工具').onClick()
+  assert.equal(count(), 54)
+  const card = () => ui.find(n => n.type?.name === 'ServerCard').props
+  card().toggleFold()
   assert.equal(count(), 0)
+  card().toggleBatch()
   await ui.button('已加载的 1200 个全部询问').onClick()
   assert.equal(ui.requests[0].payload.toolNames.length, 1200)
 })
@@ -380,6 +388,59 @@ test('unchanged idle states back off and manual refresh remains immediate', asyn
   ui.poll()
   await tick()
   assert.equal(count,2)
+  ui.button('设置').onClick()
   await ui.button('刷新').onClick()
   assert.equal(count,3)
+})
+
+test('workspace switch runs only on the session shown in the full-access banner', async () => {
+  const commands = []
+  let key = 'session-a'
+  const ui = harness({
+    uiSession: { adapter: { current: { getSnapshot: () => ({ key }) } } },
+    sessions: { binding: id => ({ session: {
+      async command(command) {
+        commands.push([id, command])
+        ui.state.sessionMode = 'ask'
+        return { ok: true, value: { matched: true } }
+      },
+    } }) },
+  })
+  ui.state.sessionMode = 'never'
+  await ui.mount()
+  const label = '切回「工作区内修改」'
+  const stale = ui.button(label)
+  key = 'session-b'
+  await stale.onClick()
+  assert.deepEqual(commands, [])
+  assert.ok(ui.render().some(n => n.children.some(c => typeof c === 'string' && c.includes('未能切换权限'))))
+  await ui.button(label).onClick()
+  assert.deepEqual(commands, [['session-b', '/permission workspace-write']])
+  assert.equal(ui.render().some(n => n.children.includes(label)), false)
+  assert.deepEqual(ui.requests, [])
+})
+
+test('missing permission API does not fake a successful switch or edit a rule', async () => {
+  const ui = harness()
+  ui.state.sessionMode = 'never'
+  await ui.mount()
+  await ui.button('切回「工作区内修改」').onClick()
+  assert.ok(ui.button('切回「工作区内修改」'))
+  assert.equal(ui.requests.length, 0)
+})
+
+test('search covers service-only entries and expands matching tools without changing saved folds', async () => {
+  const ui = harness()
+  ui.state.servers.push({ name: 'archive', displayName: '资料库', status: { state: 'disabled' } })
+  ui.state.tools.push({name: 'mcp__other__search', server: 'other', rawName: 'search', approval: true})
+  await ui.mount()
+  const cards = () => ui.render().filter(n => n.type?.name === 'ServerCard').map(n => n.props)
+  assert.deepEqual(cards().map(c => c.folded), [false, true, true])
+  const query = value => ui.find(n => n.props.type === 'search').props.onChange({ target: { value } })
+  query('资料库')
+  assert.deepEqual(cards().map(c => c.server.name), ['archive'])
+  query('search')
+  assert.equal(ui.find(n => n.type?.name === 'ToolRow').props.tool.name, 'mcp__other__search')
+  query('')
+  assert.deepEqual(cards().map(c => c.folded), [false, true, true])
 })

@@ -58,14 +58,14 @@
               type: 'button', className: 'mcpa-btn mcpa-btn-ghost mcpa-kv-remove',
               'aria-label': t('removeValue'), title: t('removeValue'),
               onClick: () => setRows(rows.filter((_row, i) => i !== index)),
-            }, '×'),
+            }, t('removeValue')),
           )),
         ),
         h('div', { className: 'mcpa-row-actions' },
           h('button', {
             type: 'button', className: 'mcpa-link',
             onClick: () => setRows([...rows, { key: '', value: '' }]),
-          }, `+ ${t('addValue')}`),
+          }, t('addValue')),
         ),
         h('p', { className: 'mcpa-field-hint' }, t('secretHint')),
       )
@@ -83,7 +83,7 @@
     function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport, onOpenUrl, startDirect }) {
       const editing = typeof initialName === 'string' && initialName.length > 0
       const [migratePolicies, setMigratePolicies] = useState(true)
-      const [direct, setDirect] = useState(Boolean(advanced) || editing || startDirect === true)
+      const [direct, setDirect] = useState(editing || startDirect === true)
       const [loading, setLoading] = useState(editing)
       const [loadError, setLoadError] = useState('')
       const [name, setName] = useState(initialName ?? '')
@@ -216,7 +216,7 @@
           h('div', { className: 'mcpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mcpa-add-choice-title' },
             h('div', { className: 'mcpa-dialog-head' },
               h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-add-choice-title' }, t('addChoiceTitle')),
-              h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose }, '×'),
+              h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose }, t('close')),
             ),
             h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('addChoiceHint')),
             h('div', { className: 'mcpa-choice-list' },
@@ -345,7 +345,7 @@
         },
           h('div', { className: 'mcpa-dialog-head' },
             h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-dialog-title' }, editing ? t('editTitle', { name: displayName.trim() || serverLabelOr(initialName) }) : t('addTitle')),
-            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: saving }, '×'),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: saving }, t('close')),
           ),
           loadError ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, t('loadFailed', { message: loadError })) : null,
           h('div', { className: 'mcpa-field' },

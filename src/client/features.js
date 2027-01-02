@@ -59,8 +59,8 @@
     }
 
     function hintFor(tool, t) {
-      const words = tool.rawName.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/)
-      if (tool.destructive || words.some(w => ['delete','remove','drop','destroy','purge','erase','revoke'].includes(w))) return t('riskRemove')
+      const words = String(tool.rawName || '').replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/)
+      if (tool.destructive || /删除|清空|销毁/.test(tool.rawName) || words.some(w => ['delete','remove','drop','destroy','purge','erase','revoke'].includes(w))) return t('riskRemove')
       if (words.some(w => ['create','write','edit','update','send','post','publish','execute','run','upload','pay','push'].includes(w))) return t('riskChange')
       return ''
     }
@@ -90,67 +90,4 @@
 
     function persist(key, value) {
       try { window.localStorage.setItem(NS + ':' + key, JSON.stringify(value)) } catch { /* optional */ }
-    }
-
-    function dayOf(time) {
-      const date = new Date(time)
-      return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
-    }
-
-    function HistoryPanel({ t, fail }) {
-      const [data, setData] = useState(null)
-      const [date, setDate] = useState('')
-      const [server, setServer] = useState('')
-      const [approval, setApproval] = useState('')
-      const [limit, setLimit] = useState(50)
-      const [confirm, setConfirm] = useState(false)
-      const [busy, setBusy] = useState(false)
-      const seq = useRef(0)
-      const load = async (options) => {
-        const id = ++seq.current
-        setBusy(true)
-        try {
-          const response = await runAction(options ? 'configureHistory' : 'getHistory', options ?? {})
-          if (id === seq.current) setData(response.history)
-        } catch (error) { fail(error) }
-        finally { if (id === seq.current) setBusy(false) }
-      }
-      useEffect(() => { load(); return () => { ++seq.current } }, [])
-      if (!data) return button(t('refresh'), () => load(), busy)
-      if (data.failed) return h('p', { role: 'alert' }, t('historyFailed'))
-      const configure = changes => load({ enabled: data.enabled, days: data.days, ...changes })
-      const rows = data.rows.filter(row => (!server || server === row.server) &&
-        (!approval || row.approval === approval) && (!date || date === dayOf(row.time)))
-      const counts = new Map()
-      for (const row of rows) {
-        const key = row.server + ' / ' + row.tool
-        counts.set(key, (counts.get(key) || 0) + 1)
-      }
-      const kinds = ['direct','allowed-once','rejected','cancelled','unavailable','unknown']
-      return h('div', { className: 'mcpa-section' },
-        h('div', { className: 'mcpa-card' },
-          h('div', { className: 'mcpa-row-actions' },
-            h(Switch, { checked: data.enabled, label: t('recordHistory'), disabled: busy,
-              onChange: enabled => configure({ enabled }) }),
-            t('recordHistory'),
-            select(t('retention'), data.days, [7,30,90].map(n => [n, t('days', { n })]), n => configure({ days: Number(n) }), busy),
-            button(t('refresh'), () => load(), busy),
-            button(t('clearHistory'), () => setConfirm(true), busy || !data.rows.length)),
-          h('p', { className: 'mcpa-field-hint' }, t('privacyHistory'))),
-        h('div', { className: 'mcpa-row-actions' },
-          h('input', { className: 'mcpa-input mcpa-date', type: 'date', 'aria-label': t('date'), value: date, onChange: e => setDate(e.target.value) }),
-          select(t('byServer'), server, [['', t('all')], ...[...new Set(data.rows.map(r => r.server))].filter(Boolean).sort().map(s => [s,s])], setServer),
-          select(t('byApproval'), approval, [['', t('all')], ...kinds.map(k => [k,t(k)])], setApproval),
-          button(t('exportHistory'), () => saveJson('mcp-history.json', rows), !rows.length)),
-        h('details', { className: 'mcpa-card' }, h('summary', null, t('frequency', { n: rows.length })),
-          [...counts].sort((a,b) => b[1]-a[1]).map(([name,n]) => h('div', { key: name }, name + ' × ' + n))),
-        rows.length ? rows.slice(0, limit).map((row,i) => h('details', { key: row.time + ':' + i, className: 'mcpa-card' },
-          h('summary', null, [new Date(row.time).toLocaleString(), row.server, row.tool, t(row.approval),
-            t('result_' + row.status), row.duration === null ? '' : row.duration + ' ms'].filter(Boolean).join(' · ')),
-          h('code', null, row.args.join(', ') || t('noArguments'))))
-          : h('p', null, t('emptyHistory')),
-        rows.length > limit ? button(t('moreRows'), () => setLimit(n => n + 50)) : null,
-        confirm ? h(ConfirmDialog, { title: t('clearHistory'), body: t('confirmClearHistory'), t, busy,
-          confirmLabel: t('clearHistory'), onCancel: () => setConfirm(false),
-          onConfirm: () => { setConfirm(false); configure({ clear: true }) } }) : null)
     }

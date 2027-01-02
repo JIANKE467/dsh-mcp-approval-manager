@@ -12,6 +12,36 @@ window.__ModuleLoader__.load({
 
     /* ------------------------------------------------------------------ copy */
     const zh = {
+      myServices: "我的服务",
+      preferences: "设置",
+      batch: "批量设置",
+      doneBatch: "结束批量设置",
+      directAll: "{n} 个工具 · 全部直接使用",
+      remaining: "查看其余 {n} 个工具",
+      firstService: "连接你的第一个服务",
+      aboutMcp: "什么是 MCP？",
+      aboutText: "MCP 让 AI 可以调用外部服务提供的工具。连接后，你可以为每个工具选择「直接使用」或「每次询问」。",
+      directCheck: "将「{name}」设为直接使用？以后调用时，本插件将不再询问。",
+      batchCheck: "所选范围内包含可能删除数据的工具。确定将这 {n} 个工具设为直接使用？",
+      workspaceWrite: "切回「工作区内修改」",
+      switchHelp: "未能切换权限。请回到对应对话，在输入框旁的权限菜单选择「工作区内修改」。",
+      filterHistory: "筛选调用记录",
+      filterOpen: "筛选",
+      filterApply: "应用筛选",
+      filterReset: "重置",
+      today: "今天",
+      yesterday: "昨天",
+      allServers: "全部服务（{n}）",
+      pickServer: "选择服务",
+      changeServer: "更换",
+      serverSearch: "搜索服务名称",
+      matchCount: "匹配 {n} 个服务",
+      serviceCount: "有调用记录的服务（{n}）",
+      noMatch: "没有匹配的服务，请换个名称试试。",
+      goBack: "返回",
+      chosenService: "已选",
+      enableHistory: "开启调用记录",
+      summaryOff: "尚未开启调用记录",
       language: 'zh',
       "globalRule": "全局默认",
       "serverRule": "服务默认",
@@ -26,7 +56,7 @@ window.__ModuleLoader__.load({
       "largeFile": "文件过大",
       "invalidRules": "请选择有效的审批策略 JSON 文件（最多 4 MB）",
       "offlineDefault": "离线服务默认",
-      "riskRemove": "可能删除数据，请核对对象",
+      "riskRemove": "可能删除数据",
       "riskChange": "可能写入或发送数据",
       "allPaused": "服务均已暂停，请先启用服务。",
       "authNeeded": "请检查凭据、访问范围或重新登录。",
@@ -48,8 +78,8 @@ window.__ModuleLoader__.load({
       "byServer": "服务",
       "byApproval": "审批结果",
       "all": "全部",
-      "direct": "直接执行",
-      "allowed-once": "批准一次",
+      "direct": "直接使用",
+      "allowed-once": "已批准",
       "rejected": "已拒绝",
       "cancelled": "已取消",
       "unavailable": "审批不可用",
@@ -76,12 +106,12 @@ window.__ModuleLoader__.load({
       "defaultOrder": "原始顺序",
       "pin": "置顶",
       "unpin": "取消置顶",
-      "expand": "展开工具",
-      "collapse": "折叠工具",
+      "expand": "展开",
+      "collapse": "收起",
       "mode_ask": "当前会话支持逐次审批",
-      "mode_never": "当前会话为完全权限，审批开关不会生效。",
+      "mode_never": "当前会话为「完全权限」，这里设置的「每次询问」不会生效。",
       "mode_unknown": "未获取当前会话权限。完全权限模式不会触发审批。",
-      "onboarding": "先添加服务，再到权限管理选择需要询问的工具。建议先用只读工具验证审批。",
+      "onboarding": "先添加服务，再选择需要询问的工具。建议先用只读工具验证审批。",
       "savedRules": "审批策略已保存",
       "riskHint": "风险提示依据工具名和声明，仅供参考。",
       panel: 'MCP 管理器',
@@ -101,16 +131,16 @@ window.__ModuleLoader__.load({
       title: 'MCP 管理器',
       subtitle: '连接 AI 可以使用的服务，并决定哪些操作需要先经过你同意。',
       tabTools: '权限管理',
-      tabServers: '服务管理',
+      tabServers: '所属服务',
       refresh: '刷新',
       loading: '正在读取 MCP 服务与审批策略…',
       loadFailed: '无法读取管理数据：{message}',
       retry: '重试',
       searchPlaceholder: '搜索工具、服务或说明…',
-      toolsSummary: '{tools} 个工具 · {enabled} 个每次先问我',
+      toolsSummary: '{tools} 个工具 · {enabled} 个每次询问',
       serversSummary: '{count} 个服务',
       noTools: '当前没有已注册的 MCP 工具',
-      noToolsHint: '先到“服务管理”连接一个服务，AI 才能使用它提供的工具。',
+      noToolsHint: '先点击“添加服务”连接一个服务，AI 才能使用它提供的工具。',
       noServers: '还没有 MCP 服务',
       noServersHint: '点击“添加服务”，粘贴服务提供的配置即可开始。',
       addServer: '添加服务',
@@ -118,11 +148,11 @@ window.__ModuleLoader__.load({
       serverSettings: '编辑服务',
       close: '关闭',
       approvalSwitchShort: '调用前审批',
-      approvalOnShort: '每次先问我',
+      "approvalOnShort": "每次询问",
       approvalOffShort: '直接使用',
-      approvalAria: '对工具 {name} 开启调用前人工审批',
-      approvalEnabled: '已设为：每次先问我',
-      approvalDisabled: '已设为：直接使用',
+      approvalAria: '工具 {name} 每次询问',
+      approvalEnabled: '已设为每次询问',
+      approvalDisabled: '已设为直接使用',
       clearPolicy: '清除策略',
       clearPolicyDone: '已清除这个工具的设置',
       editNote: 'AI 问你时显示什么',
@@ -174,7 +204,7 @@ window.__ModuleLoader__.load({
       serverDeleteConfirm: '确认删除',
       serverDeleteCancel: '取消',
       serverDeleted: '已删除该服务',
-      statusConnected: '可用',
+      statusConnected: '已连接',
       statusConnecting: '连接中…',
       statusReconnecting: '重连中…',
       statusWaitingCredentials: '等待凭据',
@@ -298,7 +328,7 @@ window.__ModuleLoader__.load({
       toolsPageHint: '打开开关的工具，AI 每次使用前都会先问你。',
       serversPageHint: '连接服务后，AI 才能使用它提供的工具。',
       fullAccessShort: '注意：当前会话若是“完全权限”模式，这里的开关不会生效。',
-      groupMeta: '{tools} 个工具 · {enabled} 个每次先问我',
+      "groupMeta": "{tools} 个工具 · {enabled} 个需要询问",
       detailsLabel: '查看详情',
       rawToolId: '原始工具名',
       copy: '复制',
@@ -381,7 +411,7 @@ window.__ModuleLoader__.load({
       onDemandBadge: '按需加载',
       bulkOn: '已加载的 {count} 个全部询问',
       bulkOff: '已加载的 {count} 个全部直接使用',
-      bulkApprovalOn: '已将 {count} 个工具设为每次先问我',
+      bulkApprovalOn: '已将 {count} 个工具设为每次询问',
       bulkApprovalOff: '已将 {count} 个工具设为直接使用',
       authLinkHelp: '打不开？查看登录链接',
       copyLink: '复制链接',
@@ -408,6 +438,36 @@ window.__ModuleLoader__.load({
     }
 
     const en = {
+      myServices: "My servers",
+      preferences: "Settings",
+      batch: "Bulk edit",
+      doneBatch: "Done",
+      directAll: "{n} tools · All direct",
+      remaining: "Show remaining {n} tools",
+      firstService: "Connect your first server",
+      aboutMcp: "What is MCP?",
+      aboutText: "MCP lets AI use tools from other services. Choose which tools AI can use directly and which require your approval before each call.",
+      directCheck: "Use “{name}” directly? This plugin will no longer ask before each call.",
+      batchCheck: "These {n} tools include potentially destructive actions. Allow direct use for all of them?",
+      workspaceWrite: "Switch to Workspace write",
+      switchHelp: "Could not switch. In the relevant conversation, choose Workspace write in the permission menu beside the input.",
+      filterHistory: "Filter call history",
+      filterOpen: "Filter",
+      filterApply: "Apply filters",
+      filterReset: "Reset",
+      today: "Today",
+      yesterday: "Yesterday",
+      allServers: "All servers ({n})",
+      pickServer: "Choose server",
+      changeServer: "Change",
+      serverSearch: "Search server names",
+      matchCount: "Matching servers ({n})",
+      serviceCount: "Servers with calls ({n})",
+      noMatch: "No matching servers. Try another name.",
+      goBack: "Back",
+      chosenService: "Selected",
+      enableHistory: "Enable call history",
+      summaryOff: "Call history is off",
       language: 'en',
       "globalRule": "Global default",
       "serverRule": "Server default",
@@ -422,8 +482,8 @@ window.__ModuleLoader__.load({
       "largeFile": "File too large",
       "invalidRules": "Choose a valid policy JSON file up to 4 MB",
       "offlineDefault": "Offline default",
-      "riskRemove": "May delete data. Check the target.",
-      "riskChange": "May modify or send data",
+      "riskRemove": "May delete data",
+      "riskChange": "May write or send data",
       "allPaused": "All servers are paused. Enable one first.",
       "authNeeded": "Check credentials and access scopes, or sign in again.",
       "deferredHint": "Set a server default before on-demand tools first appear.",
@@ -445,7 +505,7 @@ window.__ModuleLoader__.load({
       "byApproval": "Approval",
       "all": "All",
       "direct": "Direct",
-      "allowed-once": "Allowed once",
+      "allowed-once": "Approved",
       "rejected": "Rejected",
       "cancelled": "Cancelled",
       "unavailable": "Unavailable",
@@ -472,10 +532,10 @@ window.__ModuleLoader__.load({
       "defaultOrder": "Original order",
       "pin": "Pin",
       "unpin": "Unpin",
-      "expand": "Expand tools",
-      "collapse": "Collapse tools",
+      "expand": "Expand",
+      "collapse": "Collapse",
       "mode_ask": "This session supports approval prompts.",
-      "mode_never": "Full access is active. Approval switches do not apply.",
+      "mode_never": "Full access is active. Ask every time will be skipped.",
       "mode_unknown": "Session policy unavailable. Full access bypasses approval.",
       "onboarding": "Add a server, then choose tools that require approval. Try a read-only tool first.",
       "savedRules": "Rules saved",
@@ -497,7 +557,7 @@ window.__ModuleLoader__.load({
       title: 'MCP Manager',
       subtitle: 'Connect services for the AI and decide which actions need your permission first.',
       tabTools: 'Tool approval',
-      tabServers: 'Servers',
+      tabServers: 'Server',
       refresh: 'Refresh',
       loading: 'Reading MCP servers and approval policies…',
       loadFailed: 'Could not load management data: {message}',
@@ -514,7 +574,7 @@ window.__ModuleLoader__.load({
       serverSettings: 'Edit server',
       close: 'Close',
       approvalSwitchShort: 'Approval',
-      approvalOnShort: 'Ask me first',
+      "approvalOnShort": "Ask every time",
       approvalOffShort: 'Use directly',
       approvalAria: 'Require human approval before tool {name} runs',
       approvalEnabled: 'Set to: Ask me first',
@@ -570,7 +630,7 @@ window.__ModuleLoader__.load({
       serverDeleteConfirm: 'Confirm delete',
       serverDeleteCancel: 'Cancel',
       serverDeleted: 'Server deleted',
-      statusConnected: 'Available',
+      statusConnected: 'Connected',
       statusConnecting: 'Connecting…',
       statusReconnecting: 'Reconnecting…',
       statusWaitingCredentials: 'Waiting for credentials',
@@ -694,7 +754,7 @@ window.__ModuleLoader__.load({
       toolsPageHint: 'Tools with the switch on ask for your permission every time the AI uses them.',
       serversPageHint: 'Connect a service first; the AI can then use the tools it provides.',
       fullAccessShort: 'Note: in a Full access session, the switches on this page do not apply.',
-      groupMeta: '{tools} tools · {enabled} ask first',
+      "groupMeta": "{tools} tools · {enabled} require approval",
       detailsLabel: 'View details',
       rawToolId: 'Raw tool name',
       copy: 'Copy',
@@ -811,6 +871,7 @@ window.__ModuleLoader__.load({
 
     let language = () => 'zh'
     let selectedSession = () => ''
+    let switchWorkspace = async () => false
     async function readState(revision = '', authorization = '') {
       const query = authorization ? 'authorization=' + encodeURIComponent(authorization)
         : 'revision=' + encodeURIComponent(revision) + '&session=' + encodeURIComponent(selectedSession())
@@ -913,7 +974,6 @@ window.__ModuleLoader__.load({
 .mcpa-tab:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}
 .mcpa-tab[aria-selected="true"]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary)}
 .mcpa-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
-.mcpa-tab-count{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:18px}
 .mcpa-btn{appearance:none;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:9px;padding:6px 11px;font:inherit;font-size:12px;line-height:18px;font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .mcpa-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
 .mcpa-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
@@ -946,8 +1006,6 @@ window.__ModuleLoader__.load({
 .mcpa-input:focus,.mcpa-textarea:focus,.mcpa-select:focus{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-1px;border-color:transparent}
 .mcpa-card{border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}
 .mcpa-card+.mcpa-card{margin-top:10px}
-.mcpa-group-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
-.mcpa-group-name{font-size:13px;font-weight:600}
 .mcpa-group-meta{color:var(--dsw-alias-label-secondary);font-size:12px;margin-left:auto}
 .mcpa-tool{display:flex;gap:16px;padding:14px 16px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 .mcpa-tool:last-child{border-bottom:0}
@@ -982,9 +1040,7 @@ window.__ModuleLoader__.load({
 .mcpa-empty{padding:36px 20px;text-align:center;color:var(--dsw-alias-label-secondary)}
 .mcpa-empty-title{color:var(--dsw-alias-label-primary);font-weight:600;font-size:14px;margin-bottom:4px}
 .mcpa-center{padding:40px 0;text-align:center;color:var(--dsw-alias-label-secondary)}
-.mcpa-footer{margin-top:24px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:18px;text-align:center}
 .mcpa-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;padding:1px 8px;font-size:11px;line-height:18px;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
-.mcpa-dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-idle-primary);display:inline-block;flex:none}
 .mcpa-chip--ok{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}
 .mcpa-chip--ok .mcpa-dot{background:var(--dsw-alias-state-success-primary)}
 .mcpa-chip--warn{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}
@@ -1028,15 +1084,7 @@ window.__ModuleLoader__.load({
 .mcpa-radio input{margin-top:3px}
 .mcpa-radio-hint{margin:2px 0 0 24px;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}
 .mcpa-offline .mcpa-tool{padding:10px 16px}
-.mcpa-overview{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:8px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);font-size:12px;color:var(--dsw-alias-label-secondary)}
-.mcpa-overview-main{color:var(--dsw-alias-label-primary);font-weight:500}
-.mcpa-overview-failed{color:var(--dsw-alias-state-error-primary)}
-.mcpa-help{margin-top:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:8px 12px;background:var(--dsw-alias-bg-layer-1)}
-.mcpa-help>summary{cursor:pointer;font-weight:500;color:var(--dsw-alias-label-secondary)}
-.mcpa-help-body p{margin:8px 0 0;color:var(--dsw-alias-label-secondary)}
-.mcpa-page-hint{margin:12px 0 0;color:var(--dsw-alias-label-secondary)}
 .mcpa-warn-short{margin:6px 0 0;color:var(--dsw-alias-state-error-primary);font-weight:500}
-.mcpa-advanced-toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .mcpa-title-text{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .mcpa-tool-desc--simple{max-height:40px}
 .mcpa-tool-details{margin-top:6px}
@@ -1078,7 +1126,7 @@ window.__ModuleLoader__.load({
 .mcpa-page input[type=checkbox]{accent-color:var(--dsw-alias-brand-primary)}
 .mcpa-page .mcpa-tool-title{flex-wrap:wrap}
 @media (max-width:640px){
-  .mcpa-page .mcpa-head,.mcpa-page .mcpa-overview{align-items:flex-start;flex-direction:column;gap:10px}
+  .mcpa-page .mcpa-head{align-items:flex-start;flex-direction:column;gap:10px}
   .mcpa-page .mcpa-tab{padding-inline:7px}
   .mcpa-page .mcpa-input,.mcpa-page .mcpa-select,.mcpa-page .mcpa-option{min-width:0;max-width:100%}
   .mcpa-page .mcpa-group-name{width:100%}
@@ -1090,6 +1138,91 @@ window.__ModuleLoader__.load({
   .mcpa-kv-row{flex-wrap:wrap}
   .mcpa-kv-key{flex:1 1 100%}
   .mcpa-dialog{padding:16px}
+}
+
+/* Service list and permission controls */
+.mcpa-wrap{max-width:920px}
+.mcpa-page{padding-top:clamp(22px,4vw,44px)}
+.mcpa-head{align-items:center}
+.mcpa-head-actions{flex-wrap:wrap}
+.mcpa-title{font-size:27px;font-weight:650}
+.mcpa-btn-primary,.mcpa-btn-primary:hover:not(:disabled){background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}
+.mcpa-head-actions .mcpa-btn:not(.mcpa-btn-primary),.mcpa-search .mcpa-btn,.mcpa-dialog-head .mcpa-btn{border-color:transparent;background:transparent;color:var(--dsw-alias-label-secondary)}
+.mcpa-head-actions .mcpa-btn:not(.mcpa-btn-primary):hover,.mcpa-search .mcpa-btn:hover,.mcpa-dialog-head .mcpa-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.mcpa-head>.mcpa-head-actions>.mcpa-btn-primary{padding:9px 16px;font-size:14px}
+.mcpa-navigation{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:26px 0 22px;gap:10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.mcpa-tabs{margin:0;gap:28px;border:0}
+.mcpa-tab{padding:13px 2px 16px;font-size:15px}
+.mcpa-tab[aria-selected="true"]{font-weight:600;border-bottom-color:currentColor}
+.mcpa-search{margin:0 0 8px;max-width:100%}
+.mcpa-search .mcpa-search-input{width:232px;min-width:140px;background:var(--dsw-alias-bg-layer-1)}
+.mcpa-mode{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-radius:10px;padding:12px 16px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#a05a0c) 10%,transparent);color:var(--dsw-alias-state-warn-primary,#a05a0c)}
+.mcpa-mode+.mcpa-section{margin-top:16px}
+.mcpa-server,.mcpa-logs{padding:0;background:var(--dsw-alias-bg-base);border-color:var(--dsw-alias-border-l2)}
+.mcpa-card+.mcpa-card{margin-top:14px}
+.mcpa-server-head{padding:16px 22px;background:var(--dsw-alias-bg-layer-1)}
+.mcpa-server-head .mcpa-chip,.mcpa-group-meta{margin:0}
+.mcpa-chip{border:0;border-radius:6px;background:color-mix(in srgb,currentColor 8%,transparent);font-size:12px}
+.mcpa-server-head .mcpa-head-actions{margin-left:auto;gap:3px}
+.mcpa-server-name{font-size:17px;line-height:24px}
+.mcpa-server-head .mcpa-btn{padding:5px 8px;font-size:13px}
+.mcpa-group-meta{margin-left:4px;font-size:13px}
+.mcpa-server>.mcpa-tool{align-items:flex-start;padding:16px 23px;border:0;border-top:1px solid var(--dsw-alias-border-l1)}
+.mcpa-tool-title-text{appearance:none;border:0;padding:0;background:transparent;font:inherit;font-size:15px;font-weight:600;text-align:left;color:inherit;overflow-wrap:anywhere}
+.mcpa-tool-title-text:enabled:hover{text-decoration:underline;cursor:pointer}
+.mcpa-tool-side{flex-direction:row;gap:12px;align-items:center;align-self:center}
+.mcpa-side-label{font-size:13px}
+.mcpa-tool-desc.mcpa-full{max-height:none}
+.mcpa-tool-title .mcpa-warn-short{font-size:12px;margin:0;color:var(--dsw-alias-state-warn-primary,#a05a0c)}
+.mcpa-more{text-align:center;border-top:1px solid var(--dsw-alias-border-l1);padding:8px}
+.mcpa-more .mcpa-btn{background:transparent;border:none;color:var(--dsw-alias-brand-primary);font-size:13px}
+.mcpa-server>:is(.mcpa-ops,.mcpa-auth,.mcpa-field-hint,.mcpa-batch,.mcpa-server-meta,.mcpa-notice,.mcpa-error-block){margin:12px 20px;overflow-wrap:anywhere}
+.mcpa-preferences{margin:14px 0;padding:18px;overflow-wrap:anywhere}
+.mcpa-preferences .mcpa-row-actions,.mcpa-ops .mcpa-row-actions,.mcpa-batch .mcpa-row-actions{justify-content:flex-start;margin:10px 0}
+.mcpa-preferences .mcpa-settings{padding:12px}
+.mcpa-page summary{cursor:pointer}
+.mcpa-empty{max-width:490px;margin:50px auto;line-height:1.75}
+.mcpa-empty details{margin-top:22px}
+.mcpa-empty summary,.mcpa-filter-dialog summary{list-style:none;color:var(--dsw-alias-brand-primary)}
+
+/* Call history */
+.mcpa-logs{margin-top:18px}
+.mcpa-logs details+details,.mcpa-pick-list button+button{border-top:1px solid var(--dsw-alias-border-l1)}
+.mcpa-logs details{padding:14px 20px;overflow-wrap:anywhere}
+.mcpa-logs summary{display:grid;grid-template-columns:1.1fr 1.5fr 1fr 1fr .6fr;gap:12px;color:var(--dsw-alias-label-secondary)}
+.mcpa-logs strong{color:var(--dsw-alias-label-primary)}
+.mcpa-logs summary span:last-child{text-align:right}
+.mcpa-result-success{color:var(--dsw-alias-state-success-primary)}
+.mcpa-result-failed{color:var(--dsw-alias-state-error-primary)}
+.mcpa-filter-dialog{width:min(510px,calc(100% - 24px));color:inherit;padding:24px 26px;box-shadow:0 12px 45px #0002;font:inherit;overscroll-behavior:contain}
+.mcpa-filter-dialog::backdrop{background:#171a2248;backdrop-filter:blur(3px)}
+.mcpa-filter-dialog .mcpa-dialog-title{font-size:20px}
+.mcpa-filter-dialog .mcpa-dialog-head{align-items:center;margin-bottom:20px}
+.mcpa-filter-dialog .mcpa-row-actions{padding-top:16px;border-top:1px solid var(--dsw-alias-border-l1)}
+.mcpa-filter-dialog .mcpa-row-actions button{font-size:14px;padding:9px 16px}
+.mcpa-filter-dialog details,.mcpa-filter-dialog .mcpa-field-hint{margin:12px 0}
+.mcpa-filter-dialog .mcpa-option{margin:12px 0}
+.mcpa-field-title{font-size:14px;font-weight:600;margin:16px 0 6px}
+.mcpa-segment{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
+.mcpa-segment,.mcpa-server-picker{box-sizing:border-box;border:0;background:var(--dsw-alias-bg-layer-2);border-radius:10px;padding:3px;width:100%}
+.mcpa-segment button,.mcpa-pick-list button,.mcpa-server-picker{border:0;color:inherit;cursor:pointer;font:inherit}
+.mcpa-segment button{border-radius:8px;padding:6px;background:transparent;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.mcpa-service-choice{position:relative;overflow:hidden}
+.mcpa-service-choice .mcpa-segment button{white-space:nowrap}
+.mcpa-measure{position:absolute;inset:0;visibility:hidden;overflow:hidden}
+.mcpa-segment button[aria-pressed="true"]{background:var(--dsw-alias-bg-base);color:inherit;box-shadow:0 1px 4px #0001;font-weight:600}
+.mcpa-server-picker,.mcpa-pick-list button{display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;padding:10px 14px;overflow-wrap:anywhere}
+.mcpa-server-picker span+span,.mcpa-pick-list small{color:var(--dsw-alias-brand-primary);flex:none}
+.mcpa-pick-list{max-height:min(44vh,340px);overflow:auto;overscroll-behavior:contain}
+.mcpa-pick-list button{width:100%;background:transparent}
+.mcpa-pick-list button:hover,.mcpa-pick-list button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1)}
+@media(max-width:640px){
+  .mcpa-navigation{margin:14px 0}
+  .mcpa-server-head,.mcpa-server>.mcpa-tool,.mcpa-filter-dialog{padding:14px}
+  .mcpa-server-head .mcpa-head-actions{margin:0}
+  .mcpa-logs summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .mcpa-logs summary time{grid-column:1/-1}
+  .mcpa-logs summary span:last-child{text-align:left}
 }
 `
 
@@ -1139,9 +1272,7 @@ window.__ModuleLoader__.load({
           label = t('statusUnknown'); tone = 'idle'
       }
       return h('span', { className: `mcpa-chip mcpa-chip--${tone}`, title: detail || label },
-        h('span', { className: 'mcpa-dot', 'aria-hidden': 'true' }),
         label,
-        detail ? h('span', null, ` · ${detail}`) : null,
       )
     }
 
@@ -1333,8 +1464,8 @@ window.__ModuleLoader__.load({
     }
 
     function hintFor(tool, t) {
-      const words = tool.rawName.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/)
-      if (tool.destructive || words.some(w => ['delete','remove','drop','destroy','purge','erase','revoke'].includes(w))) return t('riskRemove')
+      const words = String(tool.rawName || '').replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/)
+      if (tool.destructive || /删除|清空|销毁/.test(tool.rawName) || words.some(w => ['delete','remove','drop','destroy','purge','erase','revoke'].includes(w))) return t('riskRemove')
       if (words.some(w => ['create','write','edit','update','send','post','publish','execute','run','upload','pay','push'].includes(w))) return t('riskChange')
       return ''
     }
@@ -1373,9 +1504,10 @@ window.__ModuleLoader__.load({
 
     function HistoryPanel({ t, fail }) {
       const [data, setData] = useState(null)
-      const [date, setDate] = useState('')
-      const [server, setServer] = useState('')
-      const [approval, setApproval] = useState('')
+      const [filters, setFilters] = useState({})
+      const { date, server, approval } = filters
+      const [filtering, setFiltering] = useState(false)
+      const [more, setMore] = useState(false)
       const [limit, setLimit] = useState(50)
       const [confirm, setConfirm] = useState(false)
       const [busy, setBusy] = useState(false)
@@ -1400,28 +1532,43 @@ window.__ModuleLoader__.load({
         const key = row.server + ' / ' + row.tool
         counts.set(key, (counts.get(key) || 0) + 1)
       }
-      const kinds = ['direct','allowed-once','rejected','cancelled','unavailable','unknown']
+      const servers = [...new Set(data.rows.map(row => row.server).filter(Boolean))].sort()
+      const summary = [date, server, approval && t(approval)].filter(Boolean).join(' · ')
+      if (!data.enabled && !data.rows.length) return h('div', { className: 'mcpa-empty' },
+        h('h2', { className: 'mcpa-empty-title' }, t('summaryOff')),
+        h('p', null, t('privacyHistory')),
+        button(t('enableHistory'), () => configure({ enabled: true }), busy, true))
       return h('div', { className: 'mcpa-section' },
-        h('div', { className: 'mcpa-card' },
+        h('div', { className: 'mcpa-head' },
+          h('span', { className: 'mcpa-field-hint' }, summary || t('retention') + ' · ' + t('days', { n: data.days })),
+          h('div', { className: 'mcpa-head-actions' },
+            button(t('filterOpen'), () => setFiltering(true)),
+            button(t('moreActions'), () => setMore(!more)))),
+        filtering ? h(HistoryFilter, { t, servers, filters, onClose: () => setFiltering(false),
+          apply: next => { setFilters(next); setLimit(50); setFiltering(false) } }) : null,
+        more ? h('div', { className: 'mcpa-preferences mcpa-card' },
           h('div', { className: 'mcpa-row-actions' },
             h(Switch, { checked: data.enabled, label: t('recordHistory'), disabled: busy,
               onChange: enabled => configure({ enabled }) }),
             t('recordHistory'),
             select(t('retention'), data.days, [7,30,90].map(n => [n, t('days', { n })]), n => configure({ days: Number(n) }), busy),
             button(t('refresh'), () => load(), busy),
+            button(t('exportHistory'), () => saveJson('mcp-history.json', rows), !rows.length),
             button(t('clearHistory'), () => setConfirm(true), busy || !data.rows.length)),
-          h('p', { className: 'mcpa-field-hint' }, t('privacyHistory'))),
-        h('div', { className: 'mcpa-row-actions' },
-          h('input', { className: 'mcpa-input mcpa-date', type: 'date', 'aria-label': t('date'), value: date, onChange: e => setDate(e.target.value) }),
-          select(t('byServer'), server, [['', t('all')], ...[...new Set(data.rows.map(r => r.server))].filter(Boolean).sort().map(s => [s,s])], setServer),
-          select(t('byApproval'), approval, [['', t('all')], ...kinds.map(k => [k,t(k)])], setApproval),
-          button(t('exportHistory'), () => saveJson('mcp-history.json', rows), !rows.length)),
-        h('details', { className: 'mcpa-card' }, h('summary', null, t('frequency', { n: rows.length })),
-          [...counts].sort((a,b) => b[1]-a[1]).map(([name,n]) => h('div', { key: name }, name + ' × ' + n))),
-        rows.length ? rows.slice(0, limit).map((row,i) => h('details', { key: row.time + ':' + i, className: 'mcpa-card' },
-          h('summary', null, [new Date(row.time).toLocaleString(), row.server, row.tool, t(row.approval),
-            t('result_' + row.status), row.duration === null ? '' : row.duration + ' ms'].filter(Boolean).join(' · ')),
-          h('code', null, row.args.join(', ') || t('noArguments'))))
+          h('p', { className: 'mcpa-field-hint' }, t('privacyHistory')),
+          h('details', null, h('summary', null, t('frequency', { n: rows.length })),
+            [...counts].sort((a,b) => b[1]-a[1]).map(([name,n]) => h('div', { key: name }, name + ' × ' + n)))) : null,
+        !data.enabled ? h('p', { role: 'status' }, t('summaryOff')) : null,
+        rows.length ? h('div', { className: 'mcpa-card mcpa-logs' }, rows.slice(0, limit).map((row,i) =>
+          h('details', { key: row.time + ':' + i },
+            h('summary', null,
+              h('time', null, new Date(row.time).toLocaleString()),
+              h('strong', null, row.tool),
+              h('span', null, row.server),
+              h('span', null, t(row.approval)),
+              h('span', { className: 'mcpa-result-' + row.status }, t('result_' + row.status))),
+            h('div', null, row.duration === null ? '' : row.duration + ' ms · ',
+              h('code', null, row.args.join(', ') || t('noArguments'))))))
           : h('p', null, t('emptyHistory')),
         rows.length > limit ? button(t('moreRows'), () => setLimit(n => n + 50)) : null,
         confirm ? h(ConfirmDialog, { title: t('clearHistory'), body: t('confirmClearHistory'), t, busy,
@@ -1429,55 +1576,145 @@ window.__ModuleLoader__.load({
           onConfirm: () => { setConfirm(false); configure({ clear: true }) } }) : null)
     }
 
-    function ToolRow({ tool, t, busy, locked, chosen, selectTool, inherit, onToggle, onSaveNote, onClearPolicy, advanced, serverLabel }) {
+    function HistoryFilter({ t, servers, filters, onClose, apply }) {
+      const [draft, setDraft] = useState(filters)
+      const [picking, setPicking] = useState(false)
+      const [query, setQuery] = useState('')
+      const [compact, setCompact] = useState(false)
+      const dialog = useRef(null)
+      const strip = useRef(null)
+      const trigger = useRef(null)
+      const search = useRef(null)
+      useEffect(() => {
+        const node = dialog.current
+        node.showModal()
+        return () => node.close()
+      }, [])
+      useEffect(() => {
+        if (picking) { search.current?.focus(); return }
+        const node = strip.current
+        if (!node) return
+        const measure = () => setCompact(Array.from(node.children).every(el =>
+          el.clientWidth >= 64 && el.scrollWidth <= el.clientWidth))
+        measure()
+        if (typeof ResizeObserver === 'undefined') return
+        const observer = new ResizeObserver(measure)
+        observer.observe(node)
+        return () => observer.disconnect()
+      }, [picking, servers.length])
+      const update = (key, value) => setDraft(old => ({ ...old, [key]: value }))
+      const back = () => {
+        setQuery('')
+        setPicking(false)
+        requestAnimationFrame(() => (trigger.current || dialog.current?.querySelector('button'))?.focus())
+      }
+      const choose = name => { update('server', name); back() }
+      const needle = query.trim().toLowerCase()
+      const matches = servers.filter(name => name.toLowerCase().includes(needle))
+      if (draft.server && matches.includes(draft.server)) matches.unshift(matches.splice(matches.indexOf(draft.server), 1)[0])
+      const segment = (key, choices, ref) => h('div', { ref,
+        className: 'mcpa-segment' + (ref && !compact ? ' mcpa-measure' : '') },
+        [['', t('all')], ...choices].map(([id, label]) =>
+          h('button', { key: id, type: 'button', 'aria-pressed': (draft[key] || '') === id,
+            onClick: () => update(key, id) }, label)))
+      const today = new Date()
+      const yesterday = new Date()
+      yesterday.setDate(today.getDate() - 1)
+      const results = ['direct','allowed-once','rejected','cancelled','unavailable','unknown']
+      const selected = draft.server
+      const field = label => h('div', { className: 'mcpa-field-title' }, label)
+      const option = name => h('button', { type: 'button', key: name, 'aria-pressed': (selected || '') === name,
+        onClick: () => choose(name) }, h('span', null, name || t('all')),
+        (selected || '') === name ? h('small', null, t('chosenService')) : null)
+      const close = picking ? back : onClose
+      return h('dialog', { ref: dialog, className: 'mcpa-dialog mcpa-filter-dialog', 'aria-labelledby': 'mcpa-filter-title',
+        onCancel: event => { event.preventDefault(); close() } },
+        h('div', { className: 'mcpa-dialog-head' },
+          h('h2', { id: 'mcpa-filter-title', className: 'mcpa-dialog-title' }, t(picking ? 'pickServer' : 'filterHistory')),
+          button(t(picking ? 'goBack' : 'close'), close)),
+        picking ? h(React.Fragment, null,
+          h('input', { ref: search, className: 'mcpa-input', type: 'search', value: query,
+            'aria-label': t('serverSearch'), placeholder: t('serverSearch'), onChange: e => setQuery(e.target.value),
+            onKeyDown: e => {
+              if (e.nativeEvent.isComposing) return
+              if (e.key === 'Enter' && needle && matches.length === 1) choose(matches[0])
+              if (e.key === 'ArrowDown') { e.preventDefault(); dialog.current.querySelector('.mcpa-pick-list button')?.focus() }
+            } }),
+          h('p', { className: 'mcpa-field-hint', role: 'status' }, t(needle ? 'matchCount' : 'serviceCount', { n: matches.length })),
+          h('div', { className: 'mcpa-pick-list', key: needle },
+            !needle ? option('') : null, matches.map(option),
+            !matches.length ? h('p', null, t('noMatch')) : null)) :
+          h(React.Fragment, null,
+            field(t('date')),
+            segment('date', [[dayOf(today), t('today')], [dayOf(yesterday), t('yesterday')]]),
+            field(t('byServer')),
+            h('div', { className: 'mcpa-service-choice' },
+              servers.length <= 3 ? segment('server', servers.map(name => [name, name]), strip) : null,
+              servers.length > 3 || !compact ? h('button', { ref: trigger, type: 'button',
+                className: 'mcpa-server-picker', onClick: () => setPicking(true) },
+                h('span', null, selected || t('allServers', { n: servers.length })),
+                h('span', null, t(selected ? 'changeServer' : 'pickServer'))) : null),
+            field(t('byApproval')),
+            segment('approval', results.slice(0, 3).map(id => [id, t(id)])),
+            h('details', { open: Boolean((draft.date && ![dayOf(today), dayOf(yesterday)].includes(draft.date)) ||
+              results.slice(3).includes(draft.approval)) },
+              h('summary', null, t('moreActions')),
+              h('input', { className: 'mcpa-input', type: 'date', 'aria-label': t('date'), value: draft.date || '',
+                onChange: e => update('date', e.target.value) }),
+              select(t('byApproval'), draft.approval || '', [['', t('all')], ...results.map(id => [id, t(id)])],
+                value => update('approval', value))),
+            h('div', { className: 'mcpa-row-actions' },
+              button(t('filterReset'), () => setDraft({})),
+              button(t('filterApply'), () => apply(draft), false, true))))
+    }
+
+    function ToolRow({ tool, t, busy, locked, chosen, selecting, selectTool, inherit, onToggle, onSaveNote, onClearPolicy, advanced, serverLabel }) {
       const [editing, setEditing] = useState(false)
-      const [copiedName, setCopiedName] = useState(false)
+      const [details, setDetails] = useState(false)
       const label = humanizeName(tool.rawName)
-      const shortDesc = String(tool.description || '').split('\n')[0]
+      const risk = hintFor(tool, t)
+      const show = details || advanced
       return h('div', { className: 'mcpa-tool' },
         h('div', { className: 'mcpa-tool-main' },
           h('div', { className: 'mcpa-tool-title' },
-            h('input', { type: 'checkbox', 'aria-label': t('pick', { name: label }), checked: chosen, disabled: locked, onChange: selectTool }),
-            h('span', { className: 'mcpa-tool-title-text', title: tool.description || undefined }, label),
-            h('span', { className: 'mcpa-badge' }, t('rule_' + (tool.source || 'global'))),
-            hintFor(tool, t) ? h('span', { className: 'mcpa-warn-short' }, hintFor(tool, t)) : null,
-            tool.name !== tool.rawName && !advanced ? null : h('code', { className: 'mcpa-tool-name', title: tool.name }, tool.rawName),
-          ),
-          advanced ? h('div', { className: 'mcpa-detail-row' },
-            h('span', null, t('rawToolId')),
-            h('code', { className: 'mcpa-mono' }, tool.name),
-            h('button', {
-              type: 'button', className: 'mcpa-link',
-              onClick: async () => { if (await copyText(tool.name)) { setCopiedName(true); setTimeout(() => setCopiedName(false), 1500) } },
-            }, copiedName ? t('copied') : t('copy')),
+            selecting ? h('input', { type: 'checkbox', 'aria-label': t('pick', { name: label }), checked: chosen,
+              disabled: locked, onChange: selectTool }) : null,
+            advanced ? h('span', { className: 'mcpa-tool-title-text' }, label) : h('button', {
+              type: 'button', className: 'mcpa-tool-title-text', 'aria-expanded': show,
+              title: t('detailsLabel'), onClick: () => setDetails(!details) }, label),
+            risk && (show || risk === t('riskRemove')) ? h('span', { className: 'mcpa-warn-short' }, risk) : null,
+            show ? h('span', { className: 'mcpa-badge' }, t('rule_' + (tool.source || 'global'))) : null),
+          h('p', { className: show ? 'mcpa-tool-desc mcpa-full' : 'mcpa-tool-desc mcpa-tool-desc--simple',
+            title: tool.description || undefined }, tool.description || t('noDescription')),
+          show ? h(React.Fragment, null,
+            h(ToolDetails, { tool, t, advanced: true, serverLabel }),
+            h('div', { className: 'mcpa-tool-links' },
+              h('button', {
+                type: 'button', className: 'mcpa-link', 'aria-expanded': editing ? 'true' : 'false',
+                onClick: () => setEditing(value => !value),
+              }, editing ? t('hideNote') : t('editNote')),
+              tool.source === 'tool' ? button(t('inherit'), inherit, locked) : null,
+              tool.hasPolicy
+                ? h('button', { type: 'button', className: 'mcpa-link mcpa-link-danger', disabled: locked, onClick: () => onClearPolicy(tool) }, t('clearPolicy'))
+                : null,
+            ),
+            editing ? h(NoteEditor, {
+              tool, t, saving: locked || Boolean(busy[`note:${tool.name}`]),
+              onCancel: () => setEditing(false),
+              onSave: note => onSaveNote(tool, note),
+            }) : null,
           ) : null,
-          h('p', { className: `mcpa-tool-desc${advanced ? '' : ' mcpa-tool-desc--simple'}`, title: tool.description || undefined }, tool.description || t('noDescription')),
-          advanced ? h(ParameterList, { tool, t, open: advanced }) : null,
-          advanced ? null : h(ToolDetails, { tool, t, advanced, serverLabel }),
-          h('div', { className: 'mcpa-tool-links' },
-            h('button', {
-              type: 'button', className: 'mcpa-link', 'aria-expanded': editing ? 'true' : 'false',
-              onClick: () => setEditing(value => !value),
-            }, editing ? t('hideNote') : t('editNote')),
-            tool.source === 'tool' ? button(t('inherit'), inherit, locked) : null,
-            tool.hasPolicy
-              ? h('button', { type: 'button', className: 'mcpa-link mcpa-link-danger', disabled: locked, onClick: () => onClearPolicy(tool) }, t('clearPolicy'))
-              : null,
-          ),
-          editing ? h(NoteEditor, {
-            tool, t, saving: locked || Boolean(busy[`note:${tool.name}`]),
-            onCancel: () => setEditing(false),
-            onSave: note => onSaveNote(tool, note),
-          }) : null,
         ),
         h('div', { className: 'mcpa-tool-side' },
           h('span', { className: 'mcpa-side-label' }, tool.approval ? t('approvalOnShort') : t('approvalOffShort')),
           h(Switch, {
             checked: tool.approval, disabled: locked || Boolean(busy[`tool:${tool.name}`]),
             label: t('approvalAria', { name: label }),
-            onChange: value => onToggle(tool, value),
+            onChange: value => {
+              if (!value && risk === t('riskRemove') && !window.confirm(t('directCheck', { name: label }))) return
+              return onToggle(tool, value)
+            },
           }),
-          h('span', { className: 'mcpa-side-hint' }, tool.approval ? t('approvalOnHint') : t('approvalOffHint')),
         ),
       )
     }
@@ -1551,7 +1788,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ServerCard({ server, t, busy, callbacks, advanced, state, change, pinned, togglePin }) {
+    function ServerCard({ server, t, busy, callbacks, advanced, state, change, pinned, togglePin, tools, folded, selecting, toggleBatch, toggleFold, children }) {
       const [deleteOpen, setDeleteOpen] = useState(false)
       const [probeResult, setProbeResult] = useState(null)
       const probeSequence = useRef(0)
@@ -1585,7 +1822,7 @@ window.__ModuleLoader__.load({
       const busyKey = key => Boolean(busy[`server:${server.name}:${key}`])
       const anyBusy = ['restart', 'probe', 'toggle', 'delete', 'auth'].some(key => busyKey(key))
       const failed = status.state === 'failed'
-      const readable = status.state !== 'failed' && !errorText
+      const [more, setMore] = useState(false)
       const transportLabel = server.transport === 'streamable-http' ? t('fieldHttp') : (server.transport === 'stdio' ? t('fieldStdio') : '')
       const copyDiagnostics = async () => {
         const text = JSON.stringify({
@@ -1669,46 +1906,34 @@ window.__ModuleLoader__.load({
         ),
       ) : null
 
-      const primaryActions = h('div', { className: 'mcpa-actions-primary' },
-        !failed && server.enabled !== false ? h('button', {
-          type: 'button', className: 'mcpa-btn mcpa-btn-primary',
-          onClick: () => callbacks.viewTools(server),
-        }, t('viewTools')) : null,
-        failed ? restartButton(true) : null,
-        failed ? editButton(t('checkSettings')) : null,
-        server.editable !== false && server.enabled === false ? disableButton(true) : null,
-      )
-
-      const advancedActions = h('div', { className: 'mcpa-server-actions' },
-        server.enabled !== false ? h('button', {
-          type: 'button', className: 'mcpa-btn',
-          onClick: () => callbacks.viewTools(server),
-        }, t('viewTools')) : null,
-        restartButton(false), probeButton(false), editButton(), disableButton(false), deleteButton(),
-      )
-
-      const simpleMore = h('details', { className: 'mcpa-more' },
-        h('summary', { className: 'mcpa-btn' }, t('moreActions')),
-        h('div', { className: 'mcpa-more-menu' },
-          failed ? null : restartButton(false),
-          failed ? null : probeButton(false),
-          failed ? editButton() : null,
-          server.editable !== false && server.enabled !== false ? disableButton(false) : null,
-          deleteButton(),
-        ),
-      )
-
+      const count = tools.filter(tool => tool.approval).length
+      const promptLogin = activeAttempt || !hasGrant || attempt?.lastError || failed
       return h('div', { className: 'mcpa-card mcpa-server' },
         h('div', { className: 'mcpa-server-head' },
           h('span', { className: 'mcpa-server-name' }, label),
+          h(StatusChip, { server, t }),
           server.toolLoading === 'on-demand' ? h('span', { className: 'mcpa-badge' }, t('onDemandBadge')) : null,
           server.editable === false ? h('span', { className: 'mcpa-badge' }, t('serverReadonly')) : null,
-          h(StatusChip, { server, t }),
-          button(t(pinned ? 'unpin' : 'pin'), () => togglePin(server.name)),
-        ),
-        state && !state.storeLoadError ? h('div', { className: 'mcpa-row-actions' },
-          defaultPicker(t, state, server.name, change, Boolean(busy.rules)),
-          server.toolLoading === 'on-demand' ? h('span', null, t('deferredHint')) : null) : null,
+          tools.length ? h('span', { className: 'mcpa-group-meta' }, count ?
+            t('groupMeta', { tools: tools.length, enabled: count }) : t('directAll', { n: tools.length })) : null,
+          h('div', { className: 'mcpa-head-actions' },
+            failed ? restartButton(true) : null,
+            server.enabled === false ? disableButton(true) : null,
+            tools.length || selecting ? button(t(selecting ? 'doneBatch' : 'batch'), toggleBatch, Boolean(busy.rules)) : null,
+            h('button', { type: 'button', className: 'mcpa-btn', 'aria-expanded': more, onClick: () => setMore(!more) }, t('moreActions')),
+            tools.length && !selecting ? h('button', { type: 'button', className: 'mcpa-btn',
+              'aria-expanded': !folded, onClick: toggleFold }, t(folded ? 'expand' : 'collapse')) : null)),
+        more ? h('div', { className: 'mcpa-ops' },
+          h('div', { className: 'mcpa-row-actions' },
+            defaultPicker(t, state, server.name, change, Boolean(busy.rules)),
+            button(t(pinned ? 'unpin' : 'pin'), () => togglePin(server.name)),
+            editButton(), server.editable !== false ? probeButton(false) : null,
+            !failed && server.enabled !== false && server.configured !== false && !server.unmanaged ? restartButton(false) : null,
+            server.enabled !== false ? disableButton(false) : null, deleteButton()),
+          !promptLogin ? authBlock : null) : null,
+        promptLogin ? authBlock : null,
+        !tools.length && !failed && (!oauthConfigured || !promptLogin) && server.enabled !== false ?
+          h('p', { className: 'mcpa-field-hint' }, emptyReason({ servers: [server] }, t)) : null,
         failed ? h('div', { className: 'mcpa-error-block' },
           h('div', null, diagnosis(errorText, t)),
           advanced ? h('div', null, errorText) : null,
@@ -1736,9 +1961,6 @@ window.__ModuleLoader__.load({
           errorText ? h('span', { className: 'mcpa-error-text' }, t('lastError', { message: errorText })) : null,
           cleanupError ? h('span', { className: 'mcpa-error-text' }, t('probeCleanupFailed', { message: cleanupError })) : null,
         ) : null,
-        advanced ? null : primaryActions,
-        authBlock,
-        advanced ? advancedActions : (server.editable !== false ? h('div', { className: 'mcpa-actions-primary', style: { marginTop: '8px' } }, simpleMore) : null),
         probeMessage ? h('div', { className: `mcpa-notice mcpa-notice--${probeMessage.ok ? 'ok' : 'error'}`, role: 'status' },
           h('div', { className: 'mcpa-notice-text' },
             h('div', null, t('lastProbe') + ' · ' + probeMessage.text),
@@ -1749,6 +1971,7 @@ window.__ModuleLoader__.load({
           ),
           h('button', { type: 'button', className: 'mcpa-link mcpa-link-muted', onClick: clearProbe }, t('noticeDismiss')),
         ) : null,
+        children,
         deleteOpen ? h(ConfirmDialog, {
           title: t('serverDeleteTitle', { name: label }),
           body: t('serverDeleteBody'),
@@ -1824,14 +2047,14 @@ window.__ModuleLoader__.load({
               type: 'button', className: 'mcpa-btn mcpa-btn-ghost mcpa-kv-remove',
               'aria-label': t('removeValue'), title: t('removeValue'),
               onClick: () => setRows(rows.filter((_row, i) => i !== index)),
-            }, '×'),
+            }, t('removeValue')),
           )),
         ),
         h('div', { className: 'mcpa-row-actions' },
           h('button', {
             type: 'button', className: 'mcpa-link',
             onClick: () => setRows([...rows, { key: '', value: '' }]),
-          }, `+ ${t('addValue')}`),
+          }, t('addValue')),
         ),
         h('p', { className: 'mcpa-field-hint' }, t('secretHint')),
       )
@@ -1849,7 +2072,7 @@ window.__ModuleLoader__.load({
     function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport, onOpenUrl, startDirect }) {
       const editing = typeof initialName === 'string' && initialName.length > 0
       const [migratePolicies, setMigratePolicies] = useState(true)
-      const [direct, setDirect] = useState(Boolean(advanced) || editing || startDirect === true)
+      const [direct, setDirect] = useState(editing || startDirect === true)
       const [loading, setLoading] = useState(editing)
       const [loadError, setLoadError] = useState('')
       const [name, setName] = useState(initialName ?? '')
@@ -1982,7 +2205,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'mcpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mcpa-add-choice-title' },
             h('div', { className: 'mcpa-dialog-head' },
               h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-add-choice-title' }, t('addChoiceTitle')),
-              h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose }, '×'),
+              h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose }, t('close')),
             ),
             h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('addChoiceHint')),
             h('div', { className: 'mcpa-choice-list' },
@@ -2111,7 +2334,7 @@ window.__ModuleLoader__.load({
         },
           h('div', { className: 'mcpa-dialog-head' },
             h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-dialog-title' }, editing ? t('editTitle', { name: displayName.trim() || serverLabelOr(initialName) }) : t('addTitle')),
-            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: saving }, '×'),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: saving }, t('close')),
           ),
           loadError ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, t('loadFailed', { message: loadError })) : null,
           h('div', { className: 'mcpa-field' },
@@ -2568,7 +2791,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'mcpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mcpa-url-title' },
           h('div', { className: 'mcpa-dialog-head' },
             h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-url-title' }, t('urlTitle')),
-            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: closeForm, disabled: phase === 'checking' || phase === 'saving' }, '×'),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: closeForm, disabled: phase === 'checking' || phase === 'saving' }, t('close')),
           ),
           h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('urlHint')),
           content,
@@ -2656,7 +2879,7 @@ window.__ModuleLoader__.load({
         },
           h('div', { className: 'mcpa-dialog-head' },
             h('h2', { className: 'mcpa-dialog-title', id: 'mcpa-import-title' }, t('importTitle')),
-            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: importing }, '×'),
+            h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-ghost', 'aria-label': t('close'), onClick: onClose, disabled: importing }, t('close')),
           ),
           h('p', { className: 'mcpa-field-hint', style: { marginTop: '6px' } }, t('importHint')),
           h('div', { className: 'mcpa-field' },
@@ -2736,10 +2959,14 @@ window.__ModuleLoader__.load({
       const [loading, setLoading] = useState(true)
       const [loadError, setLoadError] = useState('')
       const [tab, setTab] = useState('tools')
+      const [searchClosed, setSearchClosed] = useState([])
       const [query, setQuery] = useState('')
       const [filter, setFilter] = useState('')
       const [chosen, setChosen] = useState([])
-      const [collapsed, setCollapsed] = useState([])
+      const [expanded, setExpanded] = useState(null)
+      const [batch, setBatch] = useState(null)
+      const [settings, setSettings] = useState(false)
+      const [showFilter, setShowFilter] = useState(false)
       const [limits, setLimits] = useState({})
       const [review, setReview] = useState(undefined)
       const [order, setOrder] = useState(() => preference('order', 'defaultOrder'))
@@ -2753,7 +2980,7 @@ window.__ModuleLoader__.load({
         setPins(next)
         persist('pins', next)
       }
-      const resetSearch = () => { setQuery(''); setFilter(''); setChosen([]) }
+      const resetSearch = () => { setQuery(''); setFilter(''); setChosen([]); setSearchClosed([]); setShowFilter(false) }
       const [notice, setNotice] = useState(null)
       const [busy, setBusy] = useState({})
       const [editing, setEditing] = useState(null)
@@ -2761,7 +2988,6 @@ window.__ModuleLoader__.load({
       const [urlOpen, setUrlOpen] = useState(false)
       const [advanced, setAdvancedState] = useState(readAdvancedPreference)
       const [savedServer, setSavedServer] = useState(null)
-      const didInitTab = useRef(false)
       const reads = useRef({ sequence: 0, pending: false, writes: 0 })
 
       const setAdvanced = useCallback((value) => {
@@ -2779,7 +3005,8 @@ window.__ModuleLoader__.load({
         tracker.pending = true
         if (!silent) setLoading(true)
         try {
-          const data = await readState(silent ? tracker.revision : '')
+          const session = selectedSession()
+          const data = await readState(silent && session === tracker.binding ? tracker.revision : '')
           if (id !== tracker.sequence) return
           // Slow down idle polling. Active connections and manual refresh reset the delay.
           tracker.skips = data.unchanged && !tracker.active ? Math.min((tracker.previous ?? 0) + 1, 3) : 0
@@ -2787,6 +3014,7 @@ window.__ModuleLoader__.load({
           if (!data.unchanged) {
             tracker.active = data.servers?.some(server => ['connecting','starting','retrying'].includes(server.status?.state) ||
               ['starting','waiting-browser','exchanging','committing'].includes(server.authorization?.phase))
+            tracker.binding = session
             tracker.revision = data.revision
             setState(data)
           }
@@ -2823,12 +3051,6 @@ window.__ModuleLoader__.load({
         const timer = setTimeout(() => setNotice(current => current === notice ? null : current), 4500)
         return () => clearTimeout(timer)
       }, [notice])
-
-      useEffect(() => {
-        if (!state || didInitTab.current) return
-        didInitTab.current = true
-        if (state.servers.length === 0) setTab('servers')
-      }, [state])
 
       const withBusy = useCallback(async (key, operation) => {
         const tracker = reads.current
@@ -2893,16 +3115,6 @@ window.__ModuleLoader__.load({
         } catch (failure) { fail(failure) }
       }, [withBusy, notify, refresh, fail, t])
 
-      const bulkSet = useCallback(async (serverName, tools, enabled) => {
-        try {
-          await withBusy(`group:${serverName}`, async () => {
-            const data = await runAction('setApprovals', { toolNames: tools.map(tool => tool.name), enabled })
-            notify('ok', t(enabled ? 'bulkApprovalOn' : 'bulkApprovalOff', { count: data.count }))
-            await refresh(true)
-          })
-        } catch (failure) { fail(failure) }
-      }, [withBusy, notify, refresh, fail, t])
-
       const serverBusy = useCallback(async (server, key, operation) => {
         return withBusy(`server:${server.name}:${key}`, operation)
       }, [withBusy])
@@ -2940,10 +3152,6 @@ window.__ModuleLoader__.load({
           } catch (failure) { fail(failure); return null }
         },
         edit: (server) => setEditing({ name: server.name }),
-        viewTools: (server) => {
-          setTab('tools')
-          resetSearch(); setQuery(serverLabelOf(server))
-        },
         toggleServer: async (server) => {
           const enabled = server.enabled === false
           try {
@@ -3017,14 +3225,6 @@ window.__ModuleLoader__.load({
         return [...map.entries()].sort(([a], [b]) => a.localeCompare(b))
       }, [state, query, filter, serverLabels])
 
-      const serverByName = useMemo(() => {
-        const map = new Map()
-        for (const server of state?.servers ?? []) map.set(server.name, server)
-        return map
-      }, [state])
-
-      const chosenNames = new Set(chosen)
-      const selected = chosen.length ? groups.flatMap(([, tools]) => tools.filter(tool => chosenNames.has(tool.name))) : []
       const ordered = [...(state?.servers ?? [])].sort((a,b) => {
         const diff = Number(pins.includes(b.name)) - Number(pins.includes(a.name))
         if (diff) return diff
@@ -3032,34 +3232,101 @@ window.__ModuleLoader__.load({
         if (order === 'statusOrder') return Number(b.status?.state === 'connected') - Number(a.status?.state === 'connected')
         return 0
       })
+      for (const name of allByServer.keys()) {
+        if (!serverLabels.has(name)) ordered.push({ name, editable: false, unmanaged: true })
+      }
+      const searching = Boolean(query.trim() || filter)
+      const visible = new Map(groups)
+      const cards = ordered.filter(server => !searching || visible.has(server.name) ||
+        (!filter && [server.name, serverLabelOf(server)].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))))
+      const empty = !ordered.length
+      const add = button(t('addServer'), () => setEditing({ name: null }), false, true)
       const header = h('div', { className: 'mcpa-head' },
-        h('div', null,
-          h('h1', { className: 'mcpa-title' }, t('title')),
-          h('p', { className: 'mcpa-sub' }, t('subtitle')),
-        ),
+        h('h1', { className: 'mcpa-title' }, t('title')),
         h('div', { className: 'mcpa-head-actions' },
-          h('span', { className: 'mcpa-advanced-toggle' },
-            h('span', null, t('showAdvanced')),
-            h(Switch, { checked: advanced, onChange: setAdvanced, label: t('showAdvancedAria') }),
-          ),
-          h('button', { type: 'button', className: 'mcpa-btn', onClick: () => refresh(false), disabled: loading }, t('refresh')),
-        ),
-      )
+          button(t('preferences'), () => setSettings(!settings)),
+          !empty && tab === 'tools' ? add : null))
+      const tabs = h('div', { className: 'mcpa-navigation' },
+        h('div', { className: 'mcpa-tabs', role: 'tablist', 'aria-label': t('title') },
+          ['tools', 'history'].map(id => h('button', {
+            key: id, type: 'button', role: 'tab', className: 'mcpa-tab',
+            'aria-selected': String(tab === id), onClick: () => { setTab(id); setSettings(false) },
+          }, t(id === 'tools' ? 'myServices' : 'history')))),
+        tab === 'tools' && !empty ? h('div', { className: 'mcpa-search' },
+          showFilter || filter ? select(t('filter'), filter, [['', t('all')], ['true', t('approvalOnShort')], ['false', t('approvalOffShort')]],
+            value => { setChosen([]); setFilter(value); setSearchClosed([]); setShowFilter(false) }) :
+            button(t('filterOpen'), () => setShowFilter(true)),
+          h('input', { type: 'search', className: 'mcpa-input mcpa-search-input', value: query,
+            placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
+            onChange: event => { setQuery(event.target.value); setSearchClosed([]); setChosen([]) } }),
+          searching ? button(t('searchClear'), resetSearch) : null) : null)
+      const preferences = settings && state ? h('section', { className: 'mcpa-card mcpa-preferences' },
+        h('div', { className: 'mcpa-head' },
+          h('strong', null, t('preferences')), button(t('close'), () => setSettings(false))),
+        h('div', { className: 'mcpa-row-actions' },
+          select(t('sortBy'), order, ['defaultOrder','nameOrder','statusOrder'].map(k => [k, t(k)]),
+            value => { setOrder(value); persist('order', value) }),
+          t('showAdvanced'), h(Switch, { checked: advanced, onChange: setAdvanced, label: t('showAdvancedAria') }),
+          button(t('refresh'), () => refresh(false), loading)),
+        !state.storeLoadError ? policyPanel(t, state, change, fail, Boolean(busy.rules)) : null,
+        h('p', { className: 'mcpa-field-hint' }, t('mode_' + (state.sessionMode || 'unknown'))),
+        h('p', { className: 'mcpa-field-hint' }, t('riskHint'))) : null
 
-      const tabs = h('div', { className: 'mcpa-tabs', role: 'tablist', 'aria-label': t('title') },
-        h('button', {
-          type: 'button', role: 'tab', className: 'mcpa-tab',
-          'aria-selected': tab === 'tools' ? 'true' : 'false',
-          onClick: () => setTab('tools'),
-        }, t('tabTools'), state ? h('span', { className: 'mcpa-tab-count' }, String(state.tools.length)) : null),
-        h('button', {
-          type: 'button', role: 'tab', className: 'mcpa-tab',
-          'aria-selected': tab === 'servers' ? 'true' : 'false',
-          onClick: () => setTab('servers'),
-        }, t('tabServers'), state ? h('span', { className: 'mcpa-tab-count' }, String(state.servers.length)) : null),
-        h('button', { type: 'button', role: 'tab', className: 'mcpa-tab',
-          'aria-selected': String(tab === 'history'), onClick: () => setTab('history') }, t('history')),
-      )
+      const session = reads.current.binding
+      const switchSession = async () => {
+        try {
+          const ok = await withBusy('permission', () => switchWorkspace(session))
+          if (!ok) fail(Error(t('switchHelp')))
+        } catch { fail(Error(t('switchHelp'))) }
+        await refresh(false)
+      }
+
+      function serviceCard(server) {
+        const name = server.name
+        const tools = visible.get(name) ?? []
+        const all = allByServer.get(name) ?? []
+        const selecting = batch === name
+        const open = expanded ?? [ordered[0]?.name]
+        const folded = !selecting && (searching ? searchClosed.includes(name) : !open.includes(name))
+        const limit = Object.hasOwn(limits, name) ? limits[name] : searching || selecting ? 50 : 4
+        const locked = Boolean(busy.rules || state.storeLoadError)
+        const pending = locked || all.some(tool => busy['tool:' + tool.name])
+        const chosenNames = new Set(chosen)
+        const selected = tools.filter(tool => chosenNames.has(tool.name))
+        const action = (scope, enabled, key) => button(t(key, { count: scope.length, n: scope.length }), () => {
+          if (!enabled && scope.some(tool => hintFor(tool, t) === t('riskRemove')) &&
+            !window.confirm(t('batchCheck', { n: scope.length }))) return
+          return change('setApprovals', { enabled, toolNames: scope.map(tool => tool.name) })
+        }, pending || scope.every(tool => Boolean(tool.approval) === enabled))
+        const controls = selecting ? h('div', { className: 'mcpa-batch' },
+          selected.length ? h('div', { className: 'mcpa-row-actions' },
+            action(selected, true, 'selectedOn'), action(selected, false, 'selectedOff')) :
+            h('div', { className: 'mcpa-row-actions' },
+              tools.length < all.length ? action(tools, true, 'filteredOn') : null,
+              tools.length < all.length ? action(tools, false, 'filteredOff') : null,
+              action(all, true, 'bulkOn'), action(all, false, 'bulkOff'))) : null
+        const toggleBatch = () => {
+          setBatch(selecting ? null : name)
+          setChosen([])
+          if (!open.includes(name)) setExpanded([...open, name])
+        }
+        const toggleFold = () => {
+          if (searching) setSearchClosed(list => toggleList(list, name))
+          else setExpanded(toggleList(open, name))
+        }
+        return h(ServerCard, { key: name, server, t, busy, callbacks, advanced, state, change,
+          pinned: pins.includes(name), togglePin, tools, folded, selecting, toggleBatch, toggleFold },
+          controls,
+          !folded ? tools.slice(0, limit).map(tool => h(ToolRow, {
+            chosen: chosenNames.has(tool.name), selectTool: () => setChosen(list => toggleList(list, tool.name)),
+            inherit: () => change('inheritRule', { toolName: tool.name }), selecting,
+            key: tool.name, tool, t, busy, locked, advanced, serverLabel: serverLabelOf(server),
+            onToggle: toggleTool, onSaveNote: saveNote, onClearPolicy: clearPolicy,
+          })) : null,
+          !folded && tools.length > limit ? h('div', { className: 'mcpa-more' },
+            button(tools.length - limit <= 50 ? t('remaining', { n: tools.length - limit }) : t('moreRows'),
+              () => setLimits(old => ({ ...old, [name]: limit + 50 })))) : null)
+      }
 
       let body = null
       if (loading && !state) {
@@ -3098,81 +3365,18 @@ window.__ModuleLoader__.load({
           body = h(HistoryPanel, { t, fail })
         } else if (state.storeLoadError && tab === 'tools') {
           body = h(React.Fragment, null, ...warnings)
-        } else if (tab === 'tools') {
-          const enabledCount = state.tools.filter(tool => tool.approval).length
+        } else {
           body = h(React.Fragment, null,
             ...warnings,
-            h('p', { className: 'mcpa-page-hint' }, t('toolsPageHint')),
-            h('p', { className: state.sessionMode === 'ask' ? 'mcpa-field-hint' : 'mcpa-warn-short' }, t('mode_' + (state.sessionMode || 'unknown'))),
-            policyPanel(t, state, change, fail, Boolean(busy.rules)),
-            h('div', { className: 'mcpa-row-actions' },
-              select(t('filter'), filter, [['', t('all')], ['true',t('approvalOnShort')], ['false',t('approvalOffShort')]],
-                value => { setChosen([]); setFilter(value) }),
-              selected.length ? [true, false].map(enabled => button(t(enabled ? 'selectedOn' : 'selectedOff', { n: selected.length }),
-                () => change('setApprovals', { enabled, toolNames: selected.map(t => t.name) }), Boolean(busy.rules))) : null,
-              h('span', { className: 'mcpa-field-hint' }, t('riskHint'))),
-            h('div', { className: 'mcpa-search' },
-              h('input', {
-                type: 'search', className: 'mcpa-input mcpa-search-input', value: query,
-                placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
-                onChange: event => { setQuery(event.target.value); setChosen([]) },
-              }),
-              query.length > 0 ? h('button', { type: 'button', className: 'mcpa-btn', onClick: resetSearch }, t('searchClear')) : null,
-              h('span', { className: 'mcpa-side-label' }, t('toolsSummary', { tools: state.tools.length, enabled: enabledCount })),
-            ),
-            state.tools.length === 0
-              ? h('div', { className: 'mcpa-section' }, h('div', { className: 'mcpa-card' },
-                  h('div', { className: 'mcpa-empty' },
-                    h('div', { className: 'mcpa-empty-title' }, t('noTools')),
-                    h('div', null, emptyReason(state, t)),
-                    h('div', { className: 'mcpa-row-actions' },
-                      h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setTab('servers') }, t('tabServers')),
-                    ),
-                  ),
-                ))
-              : (groups.length === 0
-                ? h('div', { className: 'mcpa-section' }, h('div', { className: 'mcpa-card' }, h('div', { className: 'mcpa-empty' },
-                    h('div', { className: 'mcpa-empty-title' }, t('toolSearchEmpty', { query: query.trim() })),
-                    h('button', { type: 'button', className: 'mcpa-link', onClick: resetSearch }, t('searchClear')),
-                  )))
-                : h('div', { className: 'mcpa-section' }, groups.map(([serverName, tools]) => {
-                    const server = serverByName.get(serverName)
-                    const all = allByServer.get(serverName) ?? tools
-                    const limit = limits[serverName] ?? 50
-                    const folded = collapsed.includes(serverName)
-                    const locked = Boolean(state.storeLoadError || busy.rules || busy[`group:${serverName}`])
-                    const pending = locked || all.some(tool => busy[`tool:${tool.name}`])
-                    const bulkButton = (scope, enabled, key) => h('button', {
-                      type: 'button', className: 'mcpa-btn',
-                      disabled: pending || scope.every(tool => Boolean(tool.approval) === enabled),
-                      onClick: () => bulkSet(serverName, scope, enabled),
-                    }, t(key, { count: scope.length }))
-                    const groupEnabled = tools.filter(tool => tool.approval).length
-                    const groupLabel = server ? serverLabelOf(server) : (serverLabels.get(serverName) || humanizeName(serverName))
-                    return h('div', { className: 'mcpa-card', key: serverName },
-                      h('div', { className: 'mcpa-group-head' },
-                        h('span', { className: 'mcpa-group-name' }, groupLabel),
-                        button(t(folded ? 'expand' : 'collapse'), () => setCollapsed(toggleList(collapsed, serverName))),
-                        server ? defaultPicker(t, state, serverName, change, locked) : null,
-                        server ? h(StatusChip, { server, t }) : h('span', { className: 'mcpa-chip mcpa-chip--idle' }, t('statusUnknown')),
-                        advanced ? h('code', { className: 'mcpa-mono' }, serverName) : null,
-                        h('span', { className: 'mcpa-group-meta' }, t('groupMeta', { tools: tools.length, enabled: groupEnabled })),
-                      ),
-                      advanced ? h('div', { className: 'mcpa-row-actions', style: { marginTop: '0', marginBottom: '6px' } },
-                        tools.length < all.length ? bulkButton(tools, true, 'filteredOn') : null,
-                        tools.length < all.length ? bulkButton(tools, false, 'filteredOff') : null,
-                        bulkButton(all, true, 'bulkOn'),
-                        bulkButton(all, false, 'bulkOff'),
-                      ) : null,
-                      !folded && tools.slice(0, limit).map(tool => h(ToolRow, {
-                        chosen: chosenNames.has(tool.name), selectTool: () => setChosen(list => toggleList(list, tool.name)),
-                        inherit: () => change('inheritRule', { toolName: tool.name }),
-                        key: tool.name, tool, t, busy, locked, advanced, serverLabel: groupLabel,
-                        onToggle: toggleTool, onSaveNote: saveNote, onClearPolicy: clearPolicy,
-                      })),
-                      !folded && tools.length > limit ? button(t('moreRows'), () => setLimits(old => ({ ...old, [serverName]: limit + 50 }))) : null,
-                    )
-                  }))),
+            state.sessionMode === 'never' ? h('div', { className: 'mcpa-mode', role: 'alert' },
+              t('mode_never'), button(t('workspaceWrite'), switchSession, Boolean(busy.permission))) :
+              state.sessionMode !== 'ask' && !empty ? h('p', { className: 'mcpa-field-hint' }, t('mode_unknown')) : null,
+            empty ? h('div', { className: 'mcpa-empty' },
+              h('h2', { className: 'mcpa-empty-title' }, t('firstService')),
+              h('p', null, t('helpWhat')), add,
+              h('details', null, h('summary', null, t('aboutMcp')), t('aboutText'))) :
+              cards.length ? h('div', { className: 'mcpa-section' }, cards.map(serviceCard)) :
+                h('div', { className: 'mcpa-empty' }, t('toolSearchEmpty', { query: query.trim() }), button(t('searchClear'), resetSearch)),
             state.offlinePolicies && state.offlinePolicies.length > 0 ? h('div', { className: 'mcpa-section' },
               h('div', { className: 'mcpa-section-head' },
                 h('h2', { className: 'mcpa-section-title' }, t('offlineTitle', { count: state.offlinePolicies.length })),
@@ -3186,59 +3390,9 @@ window.__ModuleLoader__.load({
               ),
             ) : null,
           )
-        } else {
-          body = h(React.Fragment, null,
-            ...warnings,
-            h('p', { className: 'mcpa-page-hint' }, state.servers.length ? t('serversPageHint') : t('onboarding')),
-            state.servers.length > 1 ? select(t('sortBy'), order, ['defaultOrder','nameOrder','statusOrder'].map(k => [k, t(k)]),
-              value => { setOrder(value); persist('order',value) }) : null,
-            h('div', { className: 'mcpa-section' },
-              h('div', { className: 'mcpa-section-head' },
-                h('h2', { className: 'mcpa-section-title' }, t('serversSummary', { count: state.servers.length })),
-                h('div', { className: 'mcpa-head-actions' },
-                  h('button', { type: 'button', className: 'mcpa-btn', onClick: () => setJsonOpen({ initialText: '' }) }, t('importJson')),
-                  h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setEditing({ name: null }) }, `+ ${t('addServer')}`),
-                ),
-              ),
-              state.servers.length === 0
-                ? h('div', { className: 'mcpa-card' }, h('div', { className: 'mcpa-empty' },
-                    h('div', { className: 'mcpa-empty-title' }, t('noServers')),
-                    h('div', null, t('noServersHint')),
-                    h('div', { className: 'mcpa-row-actions', style: { justifyContent: 'center' } },
-                      h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', onClick: () => setEditing({ name: null }) }, t('addServer')),
-                      h('button', { type: 'button', className: 'mcpa-btn', onClick: () => setJsonOpen({ initialText: '' }) }, t('importJson')),
-                    ),
-                  ))
-                : ordered.map(server => h(ServerCard, {
-                    state, change, pinned: pins.includes(server.name), togglePin,
-                    key: server.name, server, t, busy, callbacks, advanced,
-                  })),
-            ),
-          )
         }
       }
 
-      const connectedCount = state ? state.servers.filter(server => server.status?.state === 'connected').length : 0
-      const failedCount = state ? state.servers.filter(server => server.status?.state === 'failed').length : 0
-      const approvalCount = state ? state.tools.filter(tool => tool.approval).length : 0
-      const overview = state && !state.storeLoadError ? h('div', { className: 'mcpa-overview' },
-        h('span', { className: 'mcpa-overview-main' }, t('overviewSummary', { servers: connectedCount, tools: approvalCount })),
-        failedCount > 0 ? h('button', {
-          type: 'button', className: 'mcpa-link mcpa-link-danger',
-          onClick: () => setTab('servers'),
-        }, `${t('overviewFailed', { count: failedCount })} · ${t('overviewViewFailed')}`) : null,
-      ) : null
-      const help = h('details', { className: 'mcpa-help' },
-        h('summary', null, t('helpTitle')),
-        h('div', { className: 'mcpa-help-body' },
-          h('p', null, t('helpWhat')),
-          h('p', null, t('toolsInfo')),
-          h('p', null, t('toolsInfoTwo')),
-          h('p', { className: 'mcpa-info-warning' }, t('toolsInfoAccessMode')),
-          h('p', null, t('helpAdvanced')),
-          h('p', null, t('serversInfo')),
-        ),
-      )
       const saved = savedServer && state ? state.servers.find(server => server.name === savedServer.name) : null
       const savedLabel = saved ? serverLabelOf(saved) : (savedServer?.label ?? '')
       const savedCount = state && savedServer ? state.tools.filter(tool => tool.server === savedServer.name).length : 0
@@ -3269,11 +3423,10 @@ window.__ModuleLoader__.load({
         h('div', { className: 'mcpa-wrap' },
           header,
           tabs,
-          overview,
-          help,
+          preferences,
           notice ? h('div', { className: `mcpa-notice mcpa-notice--${notice.kind}`, role: notice.kind === 'error' ? 'alert' : 'status' },
             h('span', { className: 'mcpa-notice-text' }, notice.text),
-            h('button', { type: 'button', className: 'mcpa-link mcpa-link-muted', onClick: () => setNotice(null), 'aria-label': t('noticeDismiss') }, '×'),
+            h('button', { type: 'button', className: 'mcpa-link mcpa-link-muted', onClick: () => setNotice(null), 'aria-label': t('noticeDismiss') }, t('close')),
           ) : null,
           tab === 'history' ? null : savedBanner,
           review !== undefined ? h(ConfirmDialog, {
@@ -3283,7 +3436,6 @@ window.__ModuleLoader__.load({
             onConfirm: () => change('replaceRules', { rules: review ?? { version: 1, tools: {}, defaults: {} }, confirm: true }),
           }) : null,
           body,
-          h('div', { className: 'mcpa-footer' }, t('footer')),
         ),
         editing ? h(ServerForm, {
           key: editing.name ?? (editing.startDirect ? '__add_direct__' : '__add__'),
@@ -3345,6 +3497,15 @@ window.__ModuleLoader__.load({
         selectedSession = () => {
           try { return (ctx.get?.('uiSession') ?? ctx.uiSession)?.adapter?.current?.getSnapshot()?.key ?? '' }
           catch { return '' }
+        }
+        // Use the same session command as the DSH conversation permission picker.
+        switchWorkspace = async id => {
+          if (!id || id !== selectedSession()) return false
+          const sessions = ctx.get?.('sessions') ?? ctx.sessions
+          const live = sessions?.binding?.(id)?.session
+          if (!live?.command || id !== selectedSession()) return false
+          const result = await live.command('/permission workspace-write')
+          return Boolean(result?.ok && result.value?.matched)
         }
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main', key: NS, locale: NS,

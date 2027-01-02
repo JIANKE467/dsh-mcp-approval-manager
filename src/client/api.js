@@ -6,6 +6,7 @@
 
     let language = () => 'zh'
     let selectedSession = () => ''
+    let switchWorkspace = async () => false
     async function readState(revision = '', authorization = '') {
       const query = authorization ? 'authorization=' + encodeURIComponent(authorization)
         : 'revision=' + encodeURIComponent(revision) + '&session=' + encodeURIComponent(selectedSession())

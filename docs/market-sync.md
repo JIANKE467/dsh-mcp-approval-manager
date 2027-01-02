@@ -2,7 +2,11 @@
 
 ## 渠道核对
 
-社区市场自动扫描公开仓库。发版后等待扫描，无需提交议题。自维护订阅索引使用 tools（工具与能力）分类。
+[社区市场定期扫描公开仓库](https://dsh-plugin.org/zh/submit)，常规发版无需重复提交。仓库自维护的订阅索引使用 tools（工具与能力）分类。
+
+- 在 [GitHub 仓库](https://github.com/JIANKE467/dsh-mcp-approval-manager)的 About 中编辑简介和 Topics，保留 `dsh-plugin`。npm 关键词由 `package.json` 单独维护。
+- 在 `locale/zh.json`、`locale/en.json` 和 `market/index.json` 中同步插件简介。这些文件分别用于插件元数据和自维护订阅索引。
+- 社区目录的[简介与分类由人工维护](https://dsh-plugin.org/zh/about)。需要指定文案、调整分类或纠正过期信息时，按[市场勘误指引](https://dsh-plugin.org/zh/contact)向 [DSH Plugin Hub](https://github.com/dshplugin/dsh-plugin-hub/issues) 反馈已有条目，附上详情页、仓库和版本依据。
 
 | 渠道 | 检查内容 |
 | --- | --- |
@@ -31,3 +35,9 @@
 ### 单独发布 GitHub 源码
 
 只有推送带注释的正式标签，且注释首行严格为 `GitHub Release vX.Y.Z` 时，`github-release.yml` 才会使用后续正文创建 GitHub Release。版本必须与清单一致，提交必须已进入 main 并通过测试。这个入口不会发布 npm 或修改索引。普通标签仍可配合上面的手动工作流使用。
+
+## 检查搜索词
+
+运行 `npm run market:search` 查看中文目录，运行 `npm run market:search -- en` 查看英文目录。命令只读取公开市场目录。也可以用 `node scripts/check-discovery.mjs zh /path/to/plugins.zh.json` 对比同一份本地快照。
+
+`catalog` 使用 [Plugin Hub 的名称、描述及标签匹配规则](https://github.com/dshplugin/dsh-plugin-hub/blob/7c968fbbeaadca3fab440840112991f3e3228e7b/src/client/hooks/useCatalog.ts#L335-L355)。`simulated` 仅将名称和描述换成本地文案，保留线上标签。社区可能重新编写简介。请在[目录自动刷新](https://dsh-plugin.org/zh/submit)后复查线上命中情况。该检查不测排名、下载量或 DSH 本机的模糊搜索。
