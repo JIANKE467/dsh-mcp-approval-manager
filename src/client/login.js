@@ -1,4 +1,5 @@
-    function UrlConnectForm({ t, onClose, onConnected, onManual, advanced }) {
+    function UrlConnectForm({ t, onClose, onConnected, onManual, advanced, canLoad, lazyDefault }) {
+      const [lazy, setLazy] = useState(Boolean(lazyDefault))
       const [urlText, setUrlText] = useState('')
       const [phase, setPhase] = useState('input')
       const [result, setResult] = useState(null)
@@ -68,6 +69,7 @@
         setError(''); setPhase('saving')
         try {
           const added = await runAction('addUrlServer', {
+            toolLoading: canLoad && lazy ? 'on-demand' : undefined,
             url: result.url, displayName: displayName.trim(), auth: { kind: 'none' },
             useExisting: Boolean(saved || result.existing),
           })
@@ -83,6 +85,7 @@
         setError(''); setPhase('saving')
         try {
           const added = await runAction('addUrlServer', {
+            toolLoading: canLoad && lazy ? 'on-demand' : undefined,
             url: result.url, displayName: displayName.trim(),
             auth: { kind: 'bearer', token, headerName: headerName.trim(), prefix: prefix.trim() },
             useExisting: Boolean(saved || result.existing),
@@ -100,6 +103,7 @@
         setError(''); setPhase('saving')
         try {
           const added = await runAction('addUrlServer', {
+            toolLoading: canLoad && lazy ? 'on-demand' : undefined,
             url: result.url, displayName: displayName.trim(),
             auth: { kind: 'basic', username, password },
             useExisting: Boolean(saved || result.existing),
@@ -198,6 +202,7 @@
           let target = saved
           if (!target) {
             target = await runAction('addUrlServer', {
+              toolLoading: canLoad && lazy ? 'on-demand' : undefined,
               url: result.url, displayName: displayName.trim(), auth: { kind: 'oauth' },
               useExisting: Boolean(result.existing),
             })
@@ -259,9 +264,12 @@
       if (phase === 'input') {
         content = h(React.Fragment, null,
           urlInput,
+          canLoad ? h('details', { className: 'mcpa-advanced', open: advanced || lazy ? true : undefined },
+            h('summary', null, t('advancedSettings')),
+            h(LoadingOption, { t, checked: lazy, onChange: setLazy })) : null,
           error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,
           h('div', { className: 'mcpa-row-actions' },
-            h('button', { type: 'button', className: 'mcpa-link', style: { marginRight: 'auto' }, onClick: onManual }, t('urlManualFallback')),
+            h('button', { type: 'button', className: 'mcpa-link', style: { marginRight: 'auto' }, onClick: () => onManual(lazy) }, t('urlManualFallback')),
             h('button', { type: 'button', className: 'mcpa-btn', onClick: onClose }, t('cancel')),
             h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', disabled: !urlText.trim(), onClick: check }, t('urlCheck')),
           ),

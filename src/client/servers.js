@@ -46,7 +46,7 @@
       )
     }
 
-    function ServerCard({ server, t, busy, callbacks, advanced, state, change, pinned, togglePin, tools, folded, selecting, toggleBatch, toggleFold, children }) {
+    function ServerCard({ canLoad, setMode, loader, toggleTool, inheritLoader, server, t, busy, callbacks, advanced, state, change, pinned, togglePin, tools, folded, selecting, toggleBatch, toggleFold, children }) {
       const [deleteOpen, setDeleteOpen] = useState(false)
       const [probeResult, setProbeResult] = useState(null)
       const probeSequence = useRef(0)
@@ -78,7 +78,7 @@
       const errorText = typeof status.lastError === 'string' && status.lastError.length > 0 ? status.lastError : ''
       const cleanupError = typeof status.result?.cleanupError === 'string' ? status.result.cleanupError : ''
       const busyKey = key => Boolean(busy[`server:${server.name}:${key}`])
-      const anyBusy = ['restart', 'probe', 'toggle', 'delete', 'auth'].some(key => busyKey(key))
+      const anyBusy = Boolean(busy.loadingMode) || ['restart', 'probe', 'toggle', 'delete', 'auth'].some(key => busyKey(key))
       const failed = status.state === 'failed'
       const [more, setMore] = useState(false)
       const transportLabel = server.transport === 'streamable-http' ? t('fieldHttp') : (server.transport === 'stdio' ? t('fieldStdio') : '')
@@ -164,6 +164,10 @@
         ),
       ) : null
 
+      const lazy = server.toolLoading === 'on-demand'
+      const loadingDisabled = Boolean(anyBusy || activeAttempt)
+      const catalogHint = server.catalog?.partial ? 'lazyPartial' :
+        server.catalog?.source === 'missing' ? 'lazyMissing' : server.catalog?.source === 'probe' ? 'lazyProbe' : ''
       const count = tools.filter(tool => tool.approval).length
       const promptLogin = activeAttempt || !hasGrant || attempt?.lastError || failed
       return h('div', { className: 'mcpa-card mcpa-server' },
@@ -172,7 +176,8 @@
           h(StatusChip, { server, t }),
           server.toolLoading === 'on-demand' ? h('span', { className: 'mcpa-badge' }, t('onDemandBadge')) : null,
           server.editable === false ? h('span', { className: 'mcpa-badge' }, t('serverReadonly')) : null,
-          tools.length ? h('span', { className: 'mcpa-group-meta' }, count ?
+          tools.length ? h('span', { className: 'mcpa-group-meta', title: lazy ? t('lazyScope') : undefined }, lazy ?
+            t('lazyCount', { n: tools.length, loaded: tools.filter(tool => !tool.deferred).length, ask: count }) : count ?
             t('groupMeta', { tools: tools.length, enabled: count }) : t('directAll', { n: tools.length })) : null,
           h('div', { className: 'mcpa-head-actions' },
             failed ? restartButton(true) : null,
@@ -182,6 +187,16 @@
             tools.length && !selecting ? h('button', { type: 'button', className: 'mcpa-btn',
               'aria-expanded': !folded, onClick: toggleFold }, t(folded ? 'expand' : 'collapse')) : null)),
         more ? h('div', { className: 'mcpa-ops' },
+          server.editable && canLoad ? h(LoadingOption, { t, server, checked: lazy, onChange: setMode, disabled: loadingDisabled }) :
+            server.editable && state.canLoadOnDemand === false ? h('p', { className: 'mcpa-field-hint' }, t('lazyUnavailable')) : null,
+          loader ? h('div', { className: 'mcpa-loading-option' },
+            h('div', null, t('lazyLoader'),
+              h('p', { className: 'mcpa-field-hint' }, t('lazyLoaderHint')),
+              loader.source === 'tool' ? button(t('inherit'), inheritLoader, Boolean(busy.rules || busy['tool:' + loader.name])) : null),
+            h(Switch, { label: t('lazyLoader'), checked: loader.approval,
+              disabled: Boolean(loadingDisabled || busy.rules || busy['tool:' + loader.name]),
+              onChange: enabled => toggleTool(loader, enabled) })) : null,
+          lazy ? h('p', { className: 'mcpa-field-hint' }, t('lazyScope')) : null,
           h('div', { className: 'mcpa-row-actions' },
             defaultPicker(t, state, server.name, change, Boolean(busy.rules)),
             button(t(pinned ? 'unpin' : 'pin'), () => togglePin(server.name)),
@@ -190,7 +205,8 @@
             server.enabled !== false ? disableButton(false) : null, deleteButton()),
           !promptLogin ? authBlock : null) : null,
         promptLogin ? authBlock : null,
-        !tools.length && !failed && (!oauthConfigured || !promptLogin) && server.enabled !== false ?
+        catalogHint ? h('p', { className: 'mcpa-field-hint' }, t(catalogHint)) : null,
+        !catalogHint && !tools.length && !failed && (!oauthConfigured || !promptLogin) && server.enabled !== false ?
           h('p', { className: 'mcpa-field-hint' }, emptyReason({ servers: [server] }, t)) : null,
         failed ? h('div', { className: 'mcpa-error-block' },
           h('div', null, diagnosis(errorText, t)),

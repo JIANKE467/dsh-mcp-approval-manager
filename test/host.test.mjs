@@ -372,3 +372,154 @@ test('invalid history configuration cannot clear rows or implicitly enable loggi
   await call('setDefault',{name:'docs', enabled:'false'},400)
   assert.deepEqual((await call()).defaults,{})
 })
+
+function lazyFixture(f, entries = ['read: Read a file', 'edit: Edit a file']) {
+  f.servers().docs = { ...stdio, toolLoading: 'on-demand' }
+  const name = 'mcp__docs__load_tools'
+  const loader = { name, guidance: { section: 'mcp:docs:tools', order: 'MCP_SERVERS',
+    text: () => '### On-demand tools from MCP server docs\n\nThese tools are not in your tool list. Before calling one, load it with ' +
+      name + '.\n\n' + entries.map(s => '- ' + s).join('\n') } }
+  const loaded = []
+  const status = { state: 'connected', connectedAt: 1 }
+  f.services.mcpManager.list = () => [{ name: 'docs', configured: true, status }]
+  f.services.tools.getAll = scope => scope ? [loader, ...loaded] : []
+  return { loader, loaded, status }
+}
+
+test('on-demand switch changes only toolLoading, preserves paused services and approval rules', async t => {
+  const f = await fixture(t)
+  f.servers().docs = { ...stdio, enabled: false, env: { SAMPLE: 'x' }, args: ['--test'], reconnect: { enabled: true } }
+  const old = structuredClone(f.servers().docs)
+  await f.call('setApproval', { toolName: one, enabled: true })
+  assert.equal((await f.call()).canLoadOnDemand, true)
+  for (const mode of ['on-demand', 'eager']) {
+    await f.call('setToolLoading', { names: ['docs'], mode })
+    assert.deepEqual(f.servers().docs, { ...old, toolLoading: mode })
+    assert.equal((await f.gate(one)).kind, 'ask')
+  }
+})
+
+test('loading batch validates the whole selection before one edit and rejects incompatible hosts', async t => {
+  const f = await fixture(t)
+  const request = { names: ['docs', 'docs__sub'], mode: 'on-demand' }
+  const original = structuredClone(f.servers())
+  await f.call('setToolLoading', { ...request, names: ['docs','gone'] }, 400)
+  await f.call('setToolLoading', { ...request, mode: 'auto' }, 400)
+  await f.call('setToolLoading', { ...request, names: ['__proto__'] }, 400)
+  f.services.mcpClientHost.validate = () => ({})
+  assert.equal((await f.call()).canLoadOnDemand, false)
+  await f.call('setToolLoading', request, 400)
+  f.services.mcpClientHost.validate = config => config
+  f.services.mcpManager.list = () => [{name:'docs', authorization:{phase:'waiting-browser'}}]
+  await f.call('setToolLoading', request, 400)
+  assert.deepEqual(f.servers(), original)
+  f.services.mcpManager.list = () => []
+  let edits = 0
+  const edit = f.services.configEditor.edit
+  f.services.configEditor.edit = (...args) => { edits++; return edit(...args) }
+  await f.call('setToolLoading', request)
+  assert.equal(edits, 1)
+  for (const name of request.names) assert.equal(f.servers()[name].toolLoading, 'on-demand')
+})
+
+test('on-demand rules take effect before first dispatch and across active agents without reloading', async t => {
+  const f = await fixture(t)
+  const { loader, loaded } = lazyFixture(f)
+  const state = await f.call()
+  assert.equal(state.servers[0].catalog.source, 'live')
+  assert.equal(state.tools.find(tool => tool.name === loader.name).loader, true)
+  assert.deepEqual(state.tools.filter(tool => tool.deferred).map(tool => tool.name), [two, one])
+  await f.call('setApprovals', { toolNames: [one,two], enabled: true })
+  assert.equal((await f.gate(loader.name)).kind, 'allow')
+  await f.call('setApprovals', {toolNames:[one,loader.name],enabled:false},400)
+  assert.equal((await f.gate(one)).kind, 'ask')
+  await f.call('setNote', { toolName: two, note: { action: '确认修改' } })
+  loaded.push({ name: two, description: 'Full description', parameters: {type:'object'} })
+  const first = await f.gate(two)
+  assert.equal(first.kind, 'ask')
+  assert.match(first.displayReason.zh, /确认修改/)
+  const after = await f.call()
+  assert.equal(after.tools.filter(item => item.name === two).length, 1)
+  assert.equal(after.tools.find(item => item.name === two).deferred, false)
+  assert.equal(after.tools.find(item => item.name === two).description, 'Full description')
+  assert.equal(after.offlinePolicies.length, 0)
+  await f.call('setDefault', {name:'docs', enabled:true})
+  assert.equal((await f.gate(loader.name)).kind, 'ask')
+  await f.call('setApproval', {toolName:loader.name,enabled:false})
+  assert.equal((await f.gate(loader.name)).kind, 'allow')
+  assert.equal((await f.gate(two)).kind, 'ask')
+  assert.equal((await f.gate(loader.name,'deny')).kind, 'deny')
+})
+
+test('catalog must be current and cannot authorize fabricated, ambiguous or rewritten tool names', async t => {
+  const f = await fixture(t)
+  const { loader } = lazyFixture(f, ['read: safe', 'sub__read: ambiguous', 'exotic.foo', 'a'.repeat(70)])
+  const state = await f.call()
+  assert.equal(state.servers[0].catalog.partial, true)
+  assert.deepEqual(state.tools.filter(x => x.deferred).map(x => x.name), [one])
+  await f.call('setApprovals', { toolNames: [one,nested], enabled:true }, 400)
+  assert.equal((await f.gate(one)).kind, 'allow')
+  loader.guidance.text = () => '- read: bad format'
+  await f.call('setApproval', { toolName:one,enabled:true }, 400)
+  loader.guidance.text = () => { throw Error('unsupported') }
+  assert.equal((await f.call()).servers[0].catalog.source, 'missing')
+})
+
+test('only explicit connection tests populate a bounded fallback and stale entries expire on reconnect', async t => {
+  const f = await fixture(t)
+  const { loader, status } = lazyFixture(f)
+  delete loader.guidance.text
+  let attempts = 0
+  f.services.mcpManager.probe = async () => {
+    attempts++
+    return { ok:true, toolNames:Array.from({length:150}, (_, i) => 'r'+i), truncated:true }
+  }
+  await f.call()
+  await f.call()
+  assert.equal(attempts, 0)
+  await f.call('probeServer', { name:'docs' })
+  const snapshot = await f.call()
+  assert.equal(snapshot.servers[0].catalog.source, 'probe')
+  assert.equal(snapshot.servers[0].catalog.partial, true)
+  assert.equal(snapshot.tools.filter(tool => tool.deferred).length, 150)
+  await f.call('setApproval', { toolName:'mcp__docs__r149',enabled:true })
+  status.connectedAt++
+  await f.call('setApproval', { toolName:'mcp__docs__r1',enabled:true }, 400)
+  assert.equal((await f.call()).servers[0].catalog.source, 'missing')
+  assert.equal(attempts, 1)
+})
+
+test('manual, URL and JSON additions preserve the requested loading mode', async t => {
+  const f = await fixture(t)
+  await f.call('saveServer', { draft:{...stdio,name:'manual',toolLoading:'on-demand'} })
+  const {name}=await f.call('addUrlServer', {url:'https://example.test/mcp',auth:{kind:'none'},toolLoading:'on-demand'})
+  await f.call('importServers', { json:JSON.stringify({mcpServers:{json:{command:'test',toolLoading:'on-demand'}}}) })
+  for (const n of ['manual',name,'json']) assert.equal(f.servers()[n].toolLoading, 'on-demand')
+  const preview = await f.call('previewJsonImport', { json:JSON.stringify({mcpServers:{bad:{command:'test',toolLoading:'unsafe'}}}) })
+  assert.ok(preview.errors.length)
+})
+
+test('fallback catalogs expire, do not cross server edits, and never override live guidance', async t => {
+  const f = await fixture(t)
+  const {loader} = lazyFixture(f)
+  const text = loader.guidance.text
+  loader.guidance.text = () => ''
+  f.services.mcpManager.probe = async () => ({ok:true, toolNames:['cached']})
+  const probe = () => f.call('probeServer',{name:'docs'})
+  const names = async () => (await f.call()).tools.filter(tool => tool.deferred).map(tool => tool.rawName)
+  const now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  await probe()
+  assert.deepEqual(await names(), ['cached'])
+  Date.now.mock.mockImplementation(() => now + 300001)
+  assert.deepEqual(await names(), [])
+  await probe()
+  f.servers().docs.command = 'different'
+  assert.deepEqual(await names(), [])
+  await probe()
+  loader.guidance.text = text
+  assert.deepEqual(await names(), ['edit','read'])
+  delete loader.guidance
+  assert.deepEqual(await names(), [])
+  assert.ok((await f.call()).tools.find(tool => tool.name === loader.name).loader)
+})

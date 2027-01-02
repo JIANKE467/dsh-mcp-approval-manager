@@ -8,6 +8,7 @@
  *   and the ConfigEditor for the `servers` map so there is one source of truth.
  */
 
+import { ToolCatalog, catalogKey, loadingMode, supportsLoading } from './lib/loading.js'
 import { History } from './lib/history.js'
 import { sessionMode } from './lib/session.js'
 import { registerGate } from './lib/gate.js'
@@ -105,13 +106,19 @@ export function apply(ctx) {
     return tools
   }
 
+  const catalog = new ToolCatalog()
+  const knownTools = () => catalog.merge(collectMcpTools(), readServers(ctx), ctx.get('mcpManager')?.list?.() ?? []).tools
+  const requireLoading = () => {
+    if (!supportsLoading(ctx)) throw new UserError('当前 DSH 不支持按需加载')
+  }
+
   const buildState = async (sessionId) => {
     await store.ready
     const manager = ctx.get('mcpManager')
     const views = manager && typeof manager.list === 'function' ? manager.list() : []
     const serversConfig = readServers(ctx)
     const serverNames = new Set([...views.map(view => view.name), ...Object.keys(serversConfig)])
-    const allTools = collectMcpTools()
+    const { tools: allTools, info } = catalog.merge(collectMcpTools(), serversConfig, views)
     const policies = store.snapshot()
     const policyByName = new Map(policies.map(policy => [policy.name, policy]))
     const tools = []
@@ -121,6 +128,8 @@ export function apply(ctx) {
       const policy = policyByName.get(tool.name)
       tools.push({
         name: tool.name,
+        deferred: tool.deferred === true,
+        loader: tool.loader === true,
         server: identity.server ?? null,
         rawName: identity.rawName,
         description: typeof tool.description === 'string' ? tool.description : '',
@@ -166,6 +175,7 @@ export function apply(ctx) {
         ...summarizeServerConfig(name, serversConfig[name]),
       })
     }
+    for (const server of servers) server.catalog = info.get(server.name)
     // DSH retires the transient authorization attempt when an entry remounts.
     // Only request metadata for this entry's grant, never its payload or client registrations.
     await Promise.all(servers.map(async ({ oauth }) => {
@@ -186,6 +196,7 @@ export function apply(ctx) {
       defaults: Object.fromEntries(store.defaults),
       sessionMode: sessionMode(ctx, sessionId),
       hasManager: Boolean(manager),
+      canLoadOnDemand: Boolean(manager && supportsLoading(ctx)),
       canEditConfig: Boolean(ctx.get('configEditor')),
       storeLoadError: store.loadError ?? null,
       canRestore: Boolean(store.canRestore),
@@ -211,7 +222,7 @@ export function apply(ctx) {
   const dispatchAction = async (action, payload) => {
     await store.ready
     if (store.loadError && [
-      'saveServer', 'removeServer', 'addUrlServer', 'importServers', 'setServerDisplayName',
+      'setToolLoading', 'saveServer', 'removeServer', 'addUrlServer', 'importServers', 'setServerDisplayName',
       'setApproval', 'setApprovals', 'setNote', 'clearPolicy', 'replaceRules', 'setDefault', 'inheritRule',
     ].includes(action)) {
       throw new UserError('策略文件异常，请先恢复策略')
@@ -246,7 +257,7 @@ export function apply(ctx) {
         })
       case 'inheritRule':
         return serialized(async () => {
-          ensureKnownTool(payload.toolName, new Set(collectMcpTools().map(t => t.name)), true)
+          ensureKnownTool(payload.toolName, new Set(knownTools().map(t => t.name)), true)
           await store.inherit(payload.toolName)
           return { ok: true }
         })
@@ -260,7 +271,9 @@ export function apply(ctx) {
       case 'setNote':
       case 'clearPolicy':
         return serialized(async () => {
-          const online = new Set(collectMcpTools().map(tool => tool.name))
+          const online = new Set(knownTools()
+            .filter(tool => action !== 'setApprovals' || !tool.loader)
+            .map(tool => tool.name))
           if (action === 'setApprovals') {
             if (!Array.isArray(payload.toolNames) || !payload.toolNames.length || typeof payload.enabled !== 'boolean') {
               throw new UserError('请选择工具和审批方式')
@@ -290,7 +303,7 @@ export function apply(ctx) {
       }
       case 'previewNote': {
         const toolName = String(payload.toolName ?? '')
-        const tool = collectMcpTools().find(candidate => candidate.name === toolName)
+        const tool = knownTools().find(candidate => candidate.name === toolName)
         if (!tool) throw new UserError('该工具当前不在线，无法预览提示内容')
         const identity = parseMcpToolName(toolName, knownServerNames(ctx))
         const prompt = buildApprovalPrompt({
@@ -351,6 +364,7 @@ export function apply(ctx) {
               continue
             }
             if (!existing) checkNewName(server.name)
+            if (server.draft.extra?.toolLoading === 'on-demand') requireLoading()
             let built
             try {
               built = buildServerEntry(server.draft, existing)
@@ -394,6 +408,10 @@ export function apply(ctx) {
           }
           const previous = originalName ? servers[originalName] : undefined
           const next = buildServerEntry(draft, previous)
+          if (draft.toolLoading !== undefined) {
+            requireLoading()
+            next.toolLoading = loadingMode(draft.toolLoading)
+          }
           validateServerEntry(ctx, name, next)
           const rename = originalName && originalName !== name
           const known = knownServerNames(ctx)
@@ -431,6 +449,31 @@ export function apply(ctx) {
         })
         return { ok: true }
       }
+      case 'setToolLoading':
+        return serialized(async () => {
+          requireLoading()
+          const mode = loadingMode(payload.mode)
+          if (!Array.isArray(payload.names) || !payload.names.length ||
+              payload.names.some(n => typeof n !== 'string' || !SERVER_NAME_PATTERN.test(n))) throw new UserError('未找到服务')
+          const names = new Set(payload.names)
+          const { editor, entry } = getEditor()
+          const views = ctx.get('mcpManager')?.list?.() ?? []
+          if (views.some(v => names.has(v.name) && ['starting','waiting-browser','exchanging','committing'].includes(v.authorization?.phase))) {
+            throw new UserError('请等待服务登录完成后再切换加载方式')
+          }
+          await editor.edit(entry, current => {
+            const servers = { ...current.servers }
+            for (const name of names) {
+              if (!Object.hasOwn(servers, name) || !servers[name]) throw new UserError('未找到服务')
+              const next = { ...servers[name], toolLoading: mode }
+              validateServerEntry(ctx, name, next)
+              servers[name] = next
+            }
+            return { ...current, servers }
+          })
+          for (const name of names) catalog.probes.delete(name)
+          return { ok: true }
+        })
       case 'setServerEnabled': {
         const name = String(payload.name ?? '')
         await serialized(async () => {
@@ -487,7 +530,12 @@ export function apply(ctx) {
       case 'probeServer': {
         const manager = ctx.get('mcpManager')
         if (!manager || typeof manager.probe !== 'function') throw new UserError('DSH MCP 管理器当前不可用')
-        const result = await manager.probe(String(payload.name ?? ''), { timeoutMs: 20000 })
+        const name = String(payload.name ?? '')
+        const config = readServers(ctx)[name]
+        const lazy = config?.toolLoading === 'on-demand' && config.enabled !== false
+        const key = lazy ? catalogKey(config, manager.list?.().find(v => v.name === name)?.status) : null
+        const result = await manager.probe(name, { timeoutMs: 20000, maxToolNames: 4096 })
+        if (lazy) catalog.record(name, key, result)
         return {
           ok: true,
           result: {
@@ -495,8 +543,8 @@ export function apply(ctx) {
             stage: result.stage,
             message: typeof result.message === 'string' ? result.message : undefined,
             durationMs: result.durationMs,
-            toolNames: Array.isArray(result.toolNames) ? result.toolNames.slice(0, 100) : undefined,
-            truncated: result.truncated === true,
+            toolNames: Array.isArray(result.toolNames) ? result.toolNames.slice(0, 4096) : undefined,
+            truncated: result.truncated === true || result.toolNames?.length > 4096,
             closeConfirmed: result.closeConfirmed,
             cleanupError: typeof result.cleanupError === 'string' ? result.cleanupError : undefined,
           },
@@ -584,6 +632,10 @@ export function apply(ctx) {
           const next = previous && typeof previous === 'object'
             ? { ...previous, transport: 'streamable-http', url }
             : { transport: 'streamable-http', url, headers: {}, enabled: true }
+          if (!previous && payload.toolLoading !== undefined) {
+            requireLoading()
+            next.toolLoading = loadingMode(payload.toolLoading)
+          }
           next.headers = { ...next.headers }
           if (kind === 'none') next.enabled = true
           let credentialRef

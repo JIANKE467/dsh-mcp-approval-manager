@@ -1,4 +1,4 @@
-    function ToolRow({ tool, t, busy, locked, chosen, selecting, selectTool, inherit, onToggle, onSaveNote, onClearPolicy, advanced, serverLabel }) {
+    function ToolRow({ tool, lazy, t, busy, locked, chosen, selecting, selectTool, inherit, onToggle, onSaveNote, onClearPolicy, advanced, serverLabel }) {
       const [editing, setEditing] = useState(false)
       const [details, setDetails] = useState(false)
       const label = humanizeName(tool.rawName)
@@ -12,9 +12,11 @@
             advanced ? h('span', { className: 'mcpa-tool-title-text' }, label) : h('button', {
               type: 'button', className: 'mcpa-tool-title-text', 'aria-expanded': show,
               title: t('detailsLabel'), onClick: () => setDetails(!details) }, label),
+            lazy ? h('span', { className: 'mcpa-badge', title: t('lazyScope') },
+              t(tool.deferred ? 'lazyPending' : 'lazyLoaded')) : null,
             risk && (show || risk === t('riskRemove')) ? h('span', { className: 'mcpa-warn-short' }, risk) : null,
             show ? h('span', { className: 'mcpa-badge' }, t('rule_' + (tool.source || 'global'))) : null),
-          h('p', { className: show ? 'mcpa-tool-desc mcpa-full' : 'mcpa-tool-desc mcpa-tool-desc--simple',
+          tool.deferred && !tool.description ? null : h('p', { className: show ? 'mcpa-tool-desc mcpa-full' : 'mcpa-tool-desc mcpa-tool-desc--simple',
             title: tool.description || undefined }, tool.description || t('noDescription')),
           show ? h(React.Fragment, null,
             h(ToolDetails, { tool, t, advanced: true, serverLabel }),

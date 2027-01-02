@@ -47,6 +47,14 @@ A tool override takes priority over its server default, then the global default.
 
 Renaming the display label leaves rules intact. When changing a server ID you can migrate defaults, tool rules and notes. Rewritten tool names may prevent migration. Skipping migration keeps the old rules offline. Pause to retain settings. Confirming deletion clears the server’s rules.
 
+## On-demand loading (development build)
+
+Choose **More → On-demand** on a server. DSH connects and lists tool names as usual, then loads complete definitions when needed. This can save context at the cost of an extra step on first use. Switching modes may reconnect enabled servers.
+
+Set rules before first use for recognized tools. A tool is marked loaded if any active agent has loaded it. Bulk changes exclude the DSH loader. Its own approval setting under **More** may cause a separate prompt before the tool runs. Use a server default for names that are rewritten or ambiguous.
+
+If no catalog is available, **Test connection** opens a temporary connection or starts a local process and may refresh OAuth credentials. Fallback names are kept in memory for up to five minutes. Polling never probes automatically. Settings include bulk mode changes and a browser preference for new URL and manual setups, initially off. JSON imports support `toolLoading` values `on-demand` and `eager`.
+
 ## History and privacy
 
 Recording is **off by default**. Enable it in **Call history** and use **More** to refresh or export entries. Filter by local date, server or decision, view request counts including blocked calls, and export matches as JSON. Approval and execution outcomes are separate. Duration starts at dispatch. Missing evidence is shown as unknown. Calls without completion events may be absent.

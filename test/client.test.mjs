@@ -444,3 +444,41 @@ test('search covers service-only entries and expands matching tools without chan
   query('')
   assert.deepEqual(cards().map(c => c.folded), [false, true, true])
 })
+
+test('loading control uses the dedicated action and sends only the chosen server', async () => {
+  const ui = harness()
+  ui.state.canEditConfig = true
+  ui.state.canLoadOnDemand = true
+  ui.state.servers[0].editable = true
+  await ui.mount()
+  const card = ui.find(n => n.type?.name === 'ServerCard').props
+  assert.equal(card.canLoad, true)
+  await card.setMode(true)
+  assert.deepEqual(ui.requests, [{action:'setToolLoading',payload:{names:['docs'],mode:'on-demand'}}])
+})
+
+test('lazy batch scopes exclude the loader and never broaden an empty loaded selection', async () => {
+  const ui = harness()
+  ui.state.servers[0].toolLoading = 'on-demand'
+  ui.state.tools[1].deferred = ui.state.tools[2].deferred = true
+  ui.state.tools.push({ server:'docs', name:'mcp__docs__load_tools', rawName:'load_tools', loader:true, approval:false })
+  await ui.mount()
+  const card = () => ui.find(n => n.type?.name === 'ServerCard').props
+  const range = () => ui.find(n => n.type === 'select' && n.children.some(o => o.props.value === 'loaded')).props
+  assert.equal(card().tools.length, 3)
+  assert.equal(card().loader.name, 'mcp__docs__load_tools')
+  card().toggleBatch()
+  range().onChange({target:{value:'loaded'}})
+  await ui.button('每次询问').onClick()
+  assert.deepEqual(ui.requests.at(-1).payload.toolNames, ['mcp__docs__read'])
+  ui.state.tools[0].deferred = true
+  ui.poll()
+  await tick()
+  assert.equal(ui.button('每次询问').disabled,true)
+  range().onChange({target:{value:'all'}})
+  await ui.button('每次询问').onClick()
+  assert.equal(ui.requests.at(-1).payload.toolNames.length,3)
+  ui.find(n => n.props.type === 'search').props.onChange({target:{value:'edit'}})
+  await ui.button('每次询问').onClick()
+  assert.deepEqual(ui.requests.at(-1).payload.toolNames, ['mcp__docs__edit'])
+})

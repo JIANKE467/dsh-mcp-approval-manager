@@ -80,7 +80,7 @@
       return `service-${Date.now()}`
     }
 
-    function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport, onOpenUrl, startDirect }) {
+    function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport, onOpenUrl, startDirect, canLoad, lazyDefault }) {
       const editing = typeof initialName === 'string' && initialName.length > 0
       const [migratePolicies, setMigratePolicies] = useState(true)
       const [direct, setDirect] = useState(editing || startDirect === true)
@@ -99,6 +99,7 @@
       const [credentialKey, setCredentialKey] = useState('')
       const [clientId, setClientId] = useState('')
       const [scope, setScope] = useState('')
+      const [lazy, setLazy] = useState(Boolean(lazyDefault))
       const [enabled, setEnabled] = useState(true)
       const [saving, setSaving] = useState(false)
       const [error, setError] = useState('')
@@ -128,6 +129,7 @@
           setCredentialKey(oauth?.credentialKey ?? '')
           setClientId(oauth?.clientId ?? '')
           setScope(oauth?.scope ?? '')
+          setLazy(c.toolLoading === 'on-demand')
           setEnabled(c.enabled !== false)
           initialLabel.current = humanizeName(initialName)
           setLoading(false)
@@ -190,6 +192,7 @@
             }
           }
           draft.enabled = enabled
+          if (canLoad && (editing || lazy)) draft.toolLoading = lazy ? 'on-demand' : 'eager'
         } catch (failure) {
           setError(messageOf(failure))
           return
@@ -387,6 +390,7 @@
           h('details', { className: 'mcpa-advanced', open: advanced ? true : undefined },
             h('summary', null, t('advancedSettings')),
             h('p', { className: 'mcpa-field-hint' }, t('advancedSettingsHint')),
+            canLoad ? h(LoadingOption, { t, checked: lazy, onChange: setLazy, disabled: saving }) : null,
             advancedBody,
           ),
           error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,

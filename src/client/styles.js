@@ -178,6 +178,10 @@
 }
 
 /* Service list and permission controls */
+.mcpa-loading-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0}
+.mcpa-loading-option+.mcpa-loading-option{border-top:1px solid var(--dsw-alias-border-l1)}
+.mcpa-loading-option .mcpa-btn{margin-top:6px}
+.mcpa-loading-option .mcpa-field-hint{max-width:64ch}
 .mcpa-wrap{max-width:920px}
 .mcpa-page{padding-top:clamp(22px,4vw,44px)}
 .mcpa-head{align-items:center}

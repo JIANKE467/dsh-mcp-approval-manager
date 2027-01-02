@@ -12,6 +12,14 @@
       })
     }
 
+    function LoadingOption({ t, checked, onChange, disabled, server }) {
+      const label = server ? t('lazyToggle', { name: serverLabelOf(server) }) : t('onDemandBadge')
+      return h('div', { className: 'mcpa-loading-option' },
+        h('div', null, h('strong', null, t('onDemandBadge')),
+          h('p', { className: 'mcpa-field-hint' }, t('lazyHint'), server ? ' ' + t('lazyChange') : '')),
+        h(Switch, { label, checked, disabled, onChange }))
+    }
+
     function StatusChip({ server, t }) {
       const status = server?.status && typeof server.status === 'object' ? server.status : { state: 'unknown' }
       let label = t('statusUnknown')
@@ -169,7 +177,7 @@
           serverLabel ? h('div', { className: 'mcpa-detail-row' },
             h('span', null, t('tabServers')), h('span', null, serverLabel)) : null,
           h('div', { className: 'mcpa-detail-row' },
-            h(ParameterList, { tool, t, bare: true }),
+            tool.deferred ? t('lazyParams') : h(ParameterList, { tool, t, bare: true }),
           ),
         ),
       )

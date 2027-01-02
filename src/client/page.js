@@ -10,7 +10,9 @@
       const [filter, setFilter] = useState('')
       const [chosen, setChosen] = useState([])
       const [expanded, setExpanded] = useState(null)
+      const [batchScope, setBatchScope] = useState('')
       const [batch, setBatch] = useState(null)
+      const [lazyDefault, setLazyDefault] = useState(() => preference('lazyDefault', false) === true)
       const [settings, setSettings] = useState(false)
       const [showFilter, setShowFilter] = useState(false)
       const [limits, setLimits] = useState({})
@@ -26,7 +28,7 @@
         setPins(next)
         persist('pins', next)
       }
-      const resetSearch = () => { setQuery(''); setFilter(''); setChosen([]); setSearchClosed([]); setShowFilter(false) }
+      const resetSearch = () => { setBatchScope(''); setQuery(''); setFilter(''); setChosen([]); setSearchClosed([]); setShowFilter(false) }
       const [notice, setNotice] = useState(null)
       const [busy, setBusy] = useState({})
       const [editing, setEditing] = useState(null)
@@ -176,6 +178,7 @@
         probe: async (server) => {
           try {
             const data = await serverBusy(server, 'probe', () => runAction('probeServer', { name: server.name }))
+            if (server.toolLoading === 'on-demand') await refresh(true)
             const result = data.result ?? {}
             if (result.ok) {
               return {
@@ -247,6 +250,7 @@
       const allByServer = useMemo(() => {
         const map = new Map()
         for (const tool of state?.tools ?? []) {
+          if (tool.loader) continue
           const key = tool.server ?? 'mcp'
           if (!map.has(key)) map.set(key, [])
           map.get(key).push(tool)
@@ -258,6 +262,7 @@
         if (!state) return []
         const needle = query.trim().toLowerCase()
         const filtered = state.tools.filter((tool) => {
+          if (tool.loader) return false
           if (filter && String(tool.approval) !== filter) return false
           if (needle.length === 0) return true
           return `${tool.name}\n${tool.rawName}\n${tool.server ?? ''}\n${serverLabels.get(tool.server) ?? ''}\n${tool.description}`.toLowerCase().includes(needle)
@@ -300,12 +305,31 @@
           }, t(id === 'tools' ? 'myServices' : 'history')))),
         tab === 'tools' && !empty ? h('div', { className: 'mcpa-search' },
           showFilter || filter ? select(t('filter'), filter, [['', t('all')], ['true', t('approvalOnShort')], ['false', t('approvalOffShort')]],
-            value => { setChosen([]); setFilter(value); setSearchClosed([]); setShowFilter(false) }) :
+            value => { setBatchScope(''); setChosen([]); setFilter(value); setSearchClosed([]); setShowFilter(false) }) :
             button(t('filterOpen'), () => setShowFilter(true)),
           h('input', { type: 'search', className: 'mcpa-input mcpa-search-input', value: query,
             placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
-            onChange: event => { setQuery(event.target.value); setSearchClosed([]); setChosen([]) } }),
+            onChange: event => { setBatchScope(''); setQuery(event.target.value); setSearchClosed([]); setChosen([]) } }),
           searching ? button(t('searchClear'), resetSearch) : null) : null)
+      const canLoad = Boolean(state?.canLoadOnDemand && state.canEditConfig && !state.storeLoadError)
+      const setLoadingMode = async (names, enabled) => {
+        try {
+          await withBusy('loadingMode', async () => {
+            await runAction('setToolLoading', { names, mode: enabled ? 'on-demand' : 'eager' })
+            setBatch(null)
+            setChosen([])
+            await refresh(true)
+            notify('ok', t('lazySaved'))
+          })
+        } catch (error) { fail(error) }
+      }
+      const changeAll = enabled => {
+        const names = ordered.filter(s => s.editable && (s.toolLoading === 'on-demand') !== enabled).map(s => s.name)
+        const label = t(enabled ? 'lazyEnable' : 'lazyDisable', { n: names.length })
+        return button(label, () => {
+          if (window.confirm(label + '\n' + t('lazyChange'))) return setLoadingMode(names, enabled)
+        }, !names.length || Boolean(busy.loadingMode))
+      }
       const preferences = settings && state ? h('section', { className: 'mcpa-card mcpa-preferences' },
         h('div', { className: 'mcpa-head' },
           h('strong', null, t('preferences')), button(t('close'), () => setSettings(false))),
@@ -314,6 +338,13 @@
             value => { setOrder(value); persist('order', value) }),
           t('showAdvanced'), h(Switch, { checked: advanced, onChange: setAdvanced, label: t('showAdvancedAria') }),
           button(t('refresh'), () => refresh(false), loading)),
+        canLoad ? h('details', { className: 'mcpa-settings mcpa-card' },
+          h('summary', null, t('onDemandBadge')),
+          h('div', { className: 'mcpa-loading-option' },
+            h('div', null, t('lazyDefault'), h('p', { className: 'mcpa-field-hint' }, t('lazyDefaultHint'))),
+            h(Switch, { label: t('lazyDefault'), checked: lazyDefault,
+              onChange: value => { setLazyDefault(value); persist('lazyDefault', value) } })),
+          h('div', { className: 'mcpa-row-actions' }, changeAll(true), changeAll(false))) : null,
         !state.storeLoadError ? policyPanel(t, state, change, fail, Boolean(busy.rules)) : null,
         h('p', { className: 'mcpa-field-hint' }, t('mode_' + (state.sessionMode || 'unknown'))),
         h('p', { className: 'mcpa-field-hint' }, t('riskHint'))) : null
@@ -331,11 +362,13 @@
         const name = server.name
         const tools = visible.get(name) ?? []
         const all = allByServer.get(name) ?? []
+        const lazy = server.toolLoading === 'on-demand'
+        const loader = lazy && state.tools.find(tool => tool.loader && tool.server === name)
         const selecting = batch === name
         const open = expanded ?? [ordered[0]?.name]
         const folded = !selecting && (searching ? searchClosed.includes(name) : !open.includes(name))
         const limit = Object.hasOwn(limits, name) ? limits[name] : searching || selecting ? 50 : 4
-        const locked = Boolean(busy.rules || state.storeLoadError)
+        const locked = Boolean(busy.rules || busy.loadingMode || state.storeLoadError)
         const pending = locked || all.some(tool => busy['tool:' + tool.name])
         const chosenNames = new Set(chosen)
         const selected = tools.filter(tool => chosenNames.has(tool.name))
@@ -344,14 +377,26 @@
             !window.confirm(t('batchCheck', { n: scope.length }))) return
           return change('setApprovals', { enabled, toolNames: scope.map(tool => tool.name) })
         }, pending || scope.every(tool => Boolean(tool.approval) === enabled))
+        const loaded = selecting && lazy ? all.filter(tool => !tool.deferred) : []
+        const choices = []
+        if (searching) choices.push(['matches', t('lazyMatches', { n: tools.length })])
+        choices.push(['all', t('lazyFound', { n: all.length })])
+        if (batchScope === 'loaded' || (loaded.length && loaded.length < all.length)) choices.push(['loaded', t('lazyOnlyLoaded', { n: loaded.length })])
+        const scopeId = choices.some(([key]) => key === batchScope) ? batchScope : choices[0][0]
+        const scope = scopeId === 'matches' ? tools : scopeId === 'loaded' ? loaded : all
         const controls = selecting ? h('div', { className: 'mcpa-batch' },
+          lazy ? h('p', { className: 'mcpa-field-hint' }, t('lazyBatchHint')) : null,
           selected.length ? h('div', { className: 'mcpa-row-actions' },
             action(selected, true, 'selectedOn'), action(selected, false, 'selectedOff')) :
-            h('div', { className: 'mcpa-row-actions' },
-              tools.length < all.length ? action(tools, true, 'filteredOn') : null,
-              tools.length < all.length ? action(tools, false, 'filteredOff') : null,
-              action(all, true, 'bulkOn'), action(all, false, 'bulkOff'))) : null
+            lazy ? h('div', { className: 'mcpa-row-actions' },
+              select(t('lazyRange'), scopeId, choices, setBatchScope, pending),
+              action(scope, true, 'approvalOnShort'), action(scope, false, 'approvalOffShort')) :
+              h('div', { className: 'mcpa-row-actions' },
+                tools.length < all.length ? action(tools, true, 'filteredOn') : null,
+                tools.length < all.length ? action(tools, false, 'filteredOff') : null,
+                action(all, true, 'bulkOn'), action(all, false, 'bulkOff'))) : null
         const toggleBatch = () => {
+          setBatchScope('')
           setBatch(selecting ? null : name)
           setChosen([])
           if (!open.includes(name)) setExpanded([...open, name])
@@ -361,12 +406,14 @@
           else setExpanded(toggleList(open, name))
         }
         return h(ServerCard, { key: name, server, t, busy, callbacks, advanced, state, change,
+          canLoad, setMode: enabled => setLoadingMode([name], enabled),
+          loader, toggleTool, inheritLoader: () => change('inheritRule', { toolName: loader.name }),
           pinned: pins.includes(name), togglePin, tools, folded, selecting, toggleBatch, toggleFold },
           controls,
           !folded ? tools.slice(0, limit).map(tool => h(ToolRow, {
             chosen: chosenNames.has(tool.name), selectTool: () => setChosen(list => toggleList(list, tool.name)),
             inherit: () => change('inheritRule', { toolName: tool.name }), selecting,
-            key: tool.name, tool, t, busy, locked, advanced, serverLabel: serverLabelOf(server),
+            key: tool.name, tool, t, busy, locked, advanced, lazy, serverLabel: serverLabelOf(server),
             onToggle: toggleTool, onSaveNote: saveNote, onClearPolicy: clearPolicy,
           })) : null,
           !folded && tools.length > limit ? h('div', { className: 'mcpa-more' },
@@ -441,7 +488,7 @@
 
       const saved = savedServer && state ? state.servers.find(server => server.name === savedServer.name) : null
       const savedLabel = saved ? serverLabelOf(saved) : (savedServer?.label ?? '')
-      const savedCount = state && savedServer ? state.tools.filter(tool => tool.server === savedServer.name).length : 0
+      const savedCount = state && savedServer ? state.tools.filter(tool => !tool.loader && tool.server === savedServer.name).length : 0
       const savedState = saved?.enabled === false ? 'disabled' : saved?.status?.state
       const savedConnected = savedState === 'connected'
       const connecting = ['connecting', 'reconnecting'].includes(savedState)
@@ -485,6 +532,7 @@
         ),
         editing ? h(ServerForm, {
           key: editing.name ?? (editing.startDirect ? '__add_direct__' : '__add__'),
+          canLoad, lazyDefault: editing.lazy ?? lazyDefault,
           t, initialName: editing.name ?? null, advanced, startDirect: editing.startDirect === true,
           existingNames: [
             ...(state?.servers ?? []).map(server => server.name),
@@ -499,9 +547,9 @@
           },
         }) : null,
         urlOpen ? h(UrlConnectForm, {
-          t, advanced,
+          t, advanced, canLoad, lazyDefault,
           onClose: () => setUrlOpen(false),
-          onManual: () => { setUrlOpen(false); setEditing({ name: null, startDirect: true }) },
+          onManual: lazy => { setUrlOpen(false); setEditing({ name: null, startDirect: true, lazy }) },
           onConnected: (info) => {
             setSavedServer({ name: info.name, label: info.displayName || humanizeName(info.name) })
             refresh(true)

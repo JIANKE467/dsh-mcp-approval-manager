@@ -13,6 +13,8 @@ function download(url) {
   }
 }
 const contracts = [
+  ['dsh-mcp-manager', 'entry', ['toolLoading', 'on-demand', 'eager']],
+  ['dsh-mcp-client', 'tool-loading', ['load_tools', 'guidance:', 'On-demand tools from MCP server', 'Before calling one, load it with']],
   ['dsh-tools', 'events', ['tools/pre-execute', 'tools/execute', 'tools/result']],
   ['dsh-user-approval', 'types', ['approval/asked', 'approval/decided', 'allowed-once', 'rejected', 'callId']],
   ['dsh-session', 'index', ['session/event']],

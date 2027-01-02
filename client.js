@@ -12,6 +12,30 @@ window.__ModuleLoader__.load({
 
     /* ------------------------------------------------------------------ copy */
     const zh = {
+      lazyHint: "先向 AI 提供工具目录，用到时再加载完整定义。首次调用可能稍慢。",
+      lazyChange: "切换后，已启用的服务可能会重新连接。审批规则保持不变。",
+      lazyToggle: "{name} 按需加载",
+      lazySaved: "工具加载方式已保存",
+      lazyDefault: "新建服务默认按需加载",
+      lazyDefaultHint: "仅适用于本机通过网址或手动添加的新服务。导入时沿用 JSON 设置。",
+      lazyEnable: "开启按需加载（{n} 个服务）",
+      lazyDisable: "关闭按需加载（{n} 个服务）",
+      lazyUnavailable: "当前 DSH 未提供兼容的按需加载设置。",
+      lazyMissing: "暂时无法读取目录。可在「更多」中测试连接，获取工具名称。",
+      lazyPartial: "仅显示可识别的工具，目录可能不完整。其他工具仍遵循已有审批规则。",
+      lazyProbe: "目录来自临时连接测试，名称保留 5 分钟。",
+      lazyCount: "已发现 {n} 个工具 · 已加载 {loaded} 个 · {ask} 个需要询问",
+      lazyLoaded: "已加载",
+      lazyPending: "未加载",
+      lazyScope: "加载状态汇总所有活跃 Agent，审批设置在当前配置中共享。",
+      lazyLoader: "加载工具时询问",
+      lazyLoaderHint: "这是 DSH 的加载操作。若它和实际工具都需要询问，首次使用可能出现两次确认。",
+      lazyParams: "加载后可查看完整参数。",
+      lazyRange: '操作范围',
+      lazyMatches: '筛选结果（{n}）',
+      lazyFound: '全部已发现（{n}）',
+      lazyOnlyLoaded: '仅已加载（{n}）',
+      lazyBatchHint: "只包含列表中已发现的工具，不更改加载操作和服务默认规则。",
       myServices: "我的服务",
       preferences: "设置",
       batch: "批量设置",
@@ -438,6 +462,30 @@ window.__ModuleLoader__.load({
     }
 
     const en = {
+      lazyHint: "Show AI a catalog first. Tool definitions load when needed, so first use may take longer.",
+      lazyChange: "Enabled servers may reconnect. Approval rules stay unchanged.",
+      lazyToggle: "Load {name} on demand",
+      lazySaved: "Tool loading preference saved",
+      lazyDefault: "Load new servers on demand",
+      lazyDefaultHint: "Applies to new URL and manual setups in this browser. Imports follow the JSON configuration.",
+      lazyEnable: "Enable on demand for {n} servers",
+      lazyDisable: "Disable on demand for {n} servers",
+      lazyUnavailable: "Compatible on-demand settings are unavailable in this DSH version.",
+      lazyMissing: "Catalog unavailable. Use Test connection under More to retrieve tool names.",
+      lazyPartial: "Showing identifiable tools only. Other tools still follow existing rules.",
+      lazyProbe: "Names from the last connection test are kept for five minutes.",
+      lazyCount: "{n} discovered · {loaded} loaded · {ask} require approval",
+      lazyLoaded: "Loaded",
+      lazyPending: "Not loaded",
+      lazyScope: "Loading status covers all active agents. Rules are shared within this profile.",
+      lazyLoader: "Ask before loading tools",
+      lazyLoaderHint: "This controls the DSH loader. If both steps require approval you may see two prompts on first use.",
+      lazyParams: "Full parameters are available after loading.",
+      lazyRange: 'Scope',
+      lazyMatches: 'Matches ({n})',
+      lazyFound: 'All discovered ({n})',
+      lazyOnlyLoaded: 'Loaded only ({n})',
+      lazyBatchHint: "Only discovered tools are included. Loader and server defaults stay unchanged.",
       myServices: "My servers",
       preferences: "Settings",
       batch: "Bulk edit",
@@ -1141,6 +1189,10 @@ window.__ModuleLoader__.load({
 }
 
 /* Service list and permission controls */
+.mcpa-loading-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0}
+.mcpa-loading-option+.mcpa-loading-option{border-top:1px solid var(--dsw-alias-border-l1)}
+.mcpa-loading-option .mcpa-btn{margin-top:6px}
+.mcpa-loading-option .mcpa-field-hint{max-width:64ch}
 .mcpa-wrap{max-width:920px}
 .mcpa-page{padding-top:clamp(22px,4vw,44px)}
 .mcpa-head{align-items:center}
@@ -1238,6 +1290,14 @@ window.__ModuleLoader__.load({
         disabled: Boolean(disabled),
         onClick: () => { if (!disabled) onChange(!checked) },
       })
+    }
+
+    function LoadingOption({ t, checked, onChange, disabled, server }) {
+      const label = server ? t('lazyToggle', { name: serverLabelOf(server) }) : t('onDemandBadge')
+      return h('div', { className: 'mcpa-loading-option' },
+        h('div', null, h('strong', null, t('onDemandBadge')),
+          h('p', { className: 'mcpa-field-hint' }, t('lazyHint'), server ? ' ' + t('lazyChange') : '')),
+        h(Switch, { label, checked, disabled, onChange }))
     }
 
     function StatusChip({ server, t }) {
@@ -1397,7 +1457,7 @@ window.__ModuleLoader__.load({
           serverLabel ? h('div', { className: 'mcpa-detail-row' },
             h('span', null, t('tabServers')), h('span', null, serverLabel)) : null,
           h('div', { className: 'mcpa-detail-row' },
-            h(ParameterList, { tool, t, bare: true }),
+            tool.deferred ? t('lazyParams') : h(ParameterList, { tool, t, bare: true }),
           ),
         ),
       )
@@ -1668,7 +1728,7 @@ window.__ModuleLoader__.load({
               button(t('filterApply'), () => apply(draft), false, true))))
     }
 
-    function ToolRow({ tool, t, busy, locked, chosen, selecting, selectTool, inherit, onToggle, onSaveNote, onClearPolicy, advanced, serverLabel }) {
+    function ToolRow({ tool, lazy, t, busy, locked, chosen, selecting, selectTool, inherit, onToggle, onSaveNote, onClearPolicy, advanced, serverLabel }) {
       const [editing, setEditing] = useState(false)
       const [details, setDetails] = useState(false)
       const label = humanizeName(tool.rawName)
@@ -1682,9 +1742,11 @@ window.__ModuleLoader__.load({
             advanced ? h('span', { className: 'mcpa-tool-title-text' }, label) : h('button', {
               type: 'button', className: 'mcpa-tool-title-text', 'aria-expanded': show,
               title: t('detailsLabel'), onClick: () => setDetails(!details) }, label),
+            lazy ? h('span', { className: 'mcpa-badge', title: t('lazyScope') },
+              t(tool.deferred ? 'lazyPending' : 'lazyLoaded')) : null,
             risk && (show || risk === t('riskRemove')) ? h('span', { className: 'mcpa-warn-short' }, risk) : null,
             show ? h('span', { className: 'mcpa-badge' }, t('rule_' + (tool.source || 'global'))) : null),
-          h('p', { className: show ? 'mcpa-tool-desc mcpa-full' : 'mcpa-tool-desc mcpa-tool-desc--simple',
+          tool.deferred && !tool.description ? null : h('p', { className: show ? 'mcpa-tool-desc mcpa-full' : 'mcpa-tool-desc mcpa-tool-desc--simple',
             title: tool.description || undefined }, tool.description || t('noDescription')),
           show ? h(React.Fragment, null,
             h(ToolDetails, { tool, t, advanced: true, serverLabel }),
@@ -1788,7 +1850,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ServerCard({ server, t, busy, callbacks, advanced, state, change, pinned, togglePin, tools, folded, selecting, toggleBatch, toggleFold, children }) {
+    function ServerCard({ canLoad, setMode, loader, toggleTool, inheritLoader, server, t, busy, callbacks, advanced, state, change, pinned, togglePin, tools, folded, selecting, toggleBatch, toggleFold, children }) {
       const [deleteOpen, setDeleteOpen] = useState(false)
       const [probeResult, setProbeResult] = useState(null)
       const probeSequence = useRef(0)
@@ -1820,7 +1882,7 @@ window.__ModuleLoader__.load({
       const errorText = typeof status.lastError === 'string' && status.lastError.length > 0 ? status.lastError : ''
       const cleanupError = typeof status.result?.cleanupError === 'string' ? status.result.cleanupError : ''
       const busyKey = key => Boolean(busy[`server:${server.name}:${key}`])
-      const anyBusy = ['restart', 'probe', 'toggle', 'delete', 'auth'].some(key => busyKey(key))
+      const anyBusy = Boolean(busy.loadingMode) || ['restart', 'probe', 'toggle', 'delete', 'auth'].some(key => busyKey(key))
       const failed = status.state === 'failed'
       const [more, setMore] = useState(false)
       const transportLabel = server.transport === 'streamable-http' ? t('fieldHttp') : (server.transport === 'stdio' ? t('fieldStdio') : '')
@@ -1906,6 +1968,10 @@ window.__ModuleLoader__.load({
         ),
       ) : null
 
+      const lazy = server.toolLoading === 'on-demand'
+      const loadingDisabled = Boolean(anyBusy || activeAttempt)
+      const catalogHint = server.catalog?.partial ? 'lazyPartial' :
+        server.catalog?.source === 'missing' ? 'lazyMissing' : server.catalog?.source === 'probe' ? 'lazyProbe' : ''
       const count = tools.filter(tool => tool.approval).length
       const promptLogin = activeAttempt || !hasGrant || attempt?.lastError || failed
       return h('div', { className: 'mcpa-card mcpa-server' },
@@ -1914,7 +1980,8 @@ window.__ModuleLoader__.load({
           h(StatusChip, { server, t }),
           server.toolLoading === 'on-demand' ? h('span', { className: 'mcpa-badge' }, t('onDemandBadge')) : null,
           server.editable === false ? h('span', { className: 'mcpa-badge' }, t('serverReadonly')) : null,
-          tools.length ? h('span', { className: 'mcpa-group-meta' }, count ?
+          tools.length ? h('span', { className: 'mcpa-group-meta', title: lazy ? t('lazyScope') : undefined }, lazy ?
+            t('lazyCount', { n: tools.length, loaded: tools.filter(tool => !tool.deferred).length, ask: count }) : count ?
             t('groupMeta', { tools: tools.length, enabled: count }) : t('directAll', { n: tools.length })) : null,
           h('div', { className: 'mcpa-head-actions' },
             failed ? restartButton(true) : null,
@@ -1924,6 +1991,16 @@ window.__ModuleLoader__.load({
             tools.length && !selecting ? h('button', { type: 'button', className: 'mcpa-btn',
               'aria-expanded': !folded, onClick: toggleFold }, t(folded ? 'expand' : 'collapse')) : null)),
         more ? h('div', { className: 'mcpa-ops' },
+          server.editable && canLoad ? h(LoadingOption, { t, server, checked: lazy, onChange: setMode, disabled: loadingDisabled }) :
+            server.editable && state.canLoadOnDemand === false ? h('p', { className: 'mcpa-field-hint' }, t('lazyUnavailable')) : null,
+          loader ? h('div', { className: 'mcpa-loading-option' },
+            h('div', null, t('lazyLoader'),
+              h('p', { className: 'mcpa-field-hint' }, t('lazyLoaderHint')),
+              loader.source === 'tool' ? button(t('inherit'), inheritLoader, Boolean(busy.rules || busy['tool:' + loader.name])) : null),
+            h(Switch, { label: t('lazyLoader'), checked: loader.approval,
+              disabled: Boolean(loadingDisabled || busy.rules || busy['tool:' + loader.name]),
+              onChange: enabled => toggleTool(loader, enabled) })) : null,
+          lazy ? h('p', { className: 'mcpa-field-hint' }, t('lazyScope')) : null,
           h('div', { className: 'mcpa-row-actions' },
             defaultPicker(t, state, server.name, change, Boolean(busy.rules)),
             button(t(pinned ? 'unpin' : 'pin'), () => togglePin(server.name)),
@@ -1932,7 +2009,8 @@ window.__ModuleLoader__.load({
             server.enabled !== false ? disableButton(false) : null, deleteButton()),
           !promptLogin ? authBlock : null) : null,
         promptLogin ? authBlock : null,
-        !tools.length && !failed && (!oauthConfigured || !promptLogin) && server.enabled !== false ?
+        catalogHint ? h('p', { className: 'mcpa-field-hint' }, t(catalogHint)) : null,
+        !catalogHint && !tools.length && !failed && (!oauthConfigured || !promptLogin) && server.enabled !== false ?
           h('p', { className: 'mcpa-field-hint' }, emptyReason({ servers: [server] }, t)) : null,
         failed ? h('div', { className: 'mcpa-error-block' },
           h('div', null, diagnosis(errorText, t)),
@@ -2069,7 +2147,7 @@ window.__ModuleLoader__.load({
       return `service-${Date.now()}`
     }
 
-    function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport, onOpenUrl, startDirect }) {
+    function ServerForm({ t, initialName, advanced, existingNames, onClose, onSaved, onOpenImport, onOpenUrl, startDirect, canLoad, lazyDefault }) {
       const editing = typeof initialName === 'string' && initialName.length > 0
       const [migratePolicies, setMigratePolicies] = useState(true)
       const [direct, setDirect] = useState(editing || startDirect === true)
@@ -2088,6 +2166,7 @@ window.__ModuleLoader__.load({
       const [credentialKey, setCredentialKey] = useState('')
       const [clientId, setClientId] = useState('')
       const [scope, setScope] = useState('')
+      const [lazy, setLazy] = useState(Boolean(lazyDefault))
       const [enabled, setEnabled] = useState(true)
       const [saving, setSaving] = useState(false)
       const [error, setError] = useState('')
@@ -2117,6 +2196,7 @@ window.__ModuleLoader__.load({
           setCredentialKey(oauth?.credentialKey ?? '')
           setClientId(oauth?.clientId ?? '')
           setScope(oauth?.scope ?? '')
+          setLazy(c.toolLoading === 'on-demand')
           setEnabled(c.enabled !== false)
           initialLabel.current = humanizeName(initialName)
           setLoading(false)
@@ -2179,6 +2259,7 @@ window.__ModuleLoader__.load({
             }
           }
           draft.enabled = enabled
+          if (canLoad && (editing || lazy)) draft.toolLoading = lazy ? 'on-demand' : 'eager'
         } catch (failure) {
           setError(messageOf(failure))
           return
@@ -2376,6 +2457,7 @@ window.__ModuleLoader__.load({
           h('details', { className: 'mcpa-advanced', open: advanced ? true : undefined },
             h('summary', null, t('advancedSettings')),
             h('p', { className: 'mcpa-field-hint' }, t('advancedSettingsHint')),
+            canLoad ? h(LoadingOption, { t, checked: lazy, onChange: setLazy, disabled: saving }) : null,
             advancedBody,
           ),
           error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,
@@ -2396,7 +2478,8 @@ window.__ModuleLoader__.load({
       return runAction('getServer', { name })
     }
 
-    function UrlConnectForm({ t, onClose, onConnected, onManual, advanced }) {
+    function UrlConnectForm({ t, onClose, onConnected, onManual, advanced, canLoad, lazyDefault }) {
+      const [lazy, setLazy] = useState(Boolean(lazyDefault))
       const [urlText, setUrlText] = useState('')
       const [phase, setPhase] = useState('input')
       const [result, setResult] = useState(null)
@@ -2466,6 +2549,7 @@ window.__ModuleLoader__.load({
         setError(''); setPhase('saving')
         try {
           const added = await runAction('addUrlServer', {
+            toolLoading: canLoad && lazy ? 'on-demand' : undefined,
             url: result.url, displayName: displayName.trim(), auth: { kind: 'none' },
             useExisting: Boolean(saved || result.existing),
           })
@@ -2481,6 +2565,7 @@ window.__ModuleLoader__.load({
         setError(''); setPhase('saving')
         try {
           const added = await runAction('addUrlServer', {
+            toolLoading: canLoad && lazy ? 'on-demand' : undefined,
             url: result.url, displayName: displayName.trim(),
             auth: { kind: 'bearer', token, headerName: headerName.trim(), prefix: prefix.trim() },
             useExisting: Boolean(saved || result.existing),
@@ -2498,6 +2583,7 @@ window.__ModuleLoader__.load({
         setError(''); setPhase('saving')
         try {
           const added = await runAction('addUrlServer', {
+            toolLoading: canLoad && lazy ? 'on-demand' : undefined,
             url: result.url, displayName: displayName.trim(),
             auth: { kind: 'basic', username, password },
             useExisting: Boolean(saved || result.existing),
@@ -2596,6 +2682,7 @@ window.__ModuleLoader__.load({
           let target = saved
           if (!target) {
             target = await runAction('addUrlServer', {
+              toolLoading: canLoad && lazy ? 'on-demand' : undefined,
               url: result.url, displayName: displayName.trim(), auth: { kind: 'oauth' },
               useExisting: Boolean(result.existing),
             })
@@ -2657,9 +2744,12 @@ window.__ModuleLoader__.load({
       if (phase === 'input') {
         content = h(React.Fragment, null,
           urlInput,
+          canLoad ? h('details', { className: 'mcpa-advanced', open: advanced || lazy ? true : undefined },
+            h('summary', null, t('advancedSettings')),
+            h(LoadingOption, { t, checked: lazy, onChange: setLazy })) : null,
           error ? h('div', { className: 'mcpa-inline-error', role: 'alert' }, error) : null,
           h('div', { className: 'mcpa-row-actions' },
-            h('button', { type: 'button', className: 'mcpa-link', style: { marginRight: 'auto' }, onClick: onManual }, t('urlManualFallback')),
+            h('button', { type: 'button', className: 'mcpa-link', style: { marginRight: 'auto' }, onClick: () => onManual(lazy) }, t('urlManualFallback')),
             h('button', { type: 'button', className: 'mcpa-btn', onClick: onClose }, t('cancel')),
             h('button', { type: 'button', className: 'mcpa-btn mcpa-btn-primary', disabled: !urlText.trim(), onClick: check }, t('urlCheck')),
           ),
@@ -2964,7 +3054,9 @@ window.__ModuleLoader__.load({
       const [filter, setFilter] = useState('')
       const [chosen, setChosen] = useState([])
       const [expanded, setExpanded] = useState(null)
+      const [batchScope, setBatchScope] = useState('')
       const [batch, setBatch] = useState(null)
+      const [lazyDefault, setLazyDefault] = useState(() => preference('lazyDefault', false) === true)
       const [settings, setSettings] = useState(false)
       const [showFilter, setShowFilter] = useState(false)
       const [limits, setLimits] = useState({})
@@ -2980,7 +3072,7 @@ window.__ModuleLoader__.load({
         setPins(next)
         persist('pins', next)
       }
-      const resetSearch = () => { setQuery(''); setFilter(''); setChosen([]); setSearchClosed([]); setShowFilter(false) }
+      const resetSearch = () => { setBatchScope(''); setQuery(''); setFilter(''); setChosen([]); setSearchClosed([]); setShowFilter(false) }
       const [notice, setNotice] = useState(null)
       const [busy, setBusy] = useState({})
       const [editing, setEditing] = useState(null)
@@ -3130,6 +3222,7 @@ window.__ModuleLoader__.load({
         probe: async (server) => {
           try {
             const data = await serverBusy(server, 'probe', () => runAction('probeServer', { name: server.name }))
+            if (server.toolLoading === 'on-demand') await refresh(true)
             const result = data.result ?? {}
             if (result.ok) {
               return {
@@ -3201,6 +3294,7 @@ window.__ModuleLoader__.load({
       const allByServer = useMemo(() => {
         const map = new Map()
         for (const tool of state?.tools ?? []) {
+          if (tool.loader) continue
           const key = tool.server ?? 'mcp'
           if (!map.has(key)) map.set(key, [])
           map.get(key).push(tool)
@@ -3212,6 +3306,7 @@ window.__ModuleLoader__.load({
         if (!state) return []
         const needle = query.trim().toLowerCase()
         const filtered = state.tools.filter((tool) => {
+          if (tool.loader) return false
           if (filter && String(tool.approval) !== filter) return false
           if (needle.length === 0) return true
           return `${tool.name}\n${tool.rawName}\n${tool.server ?? ''}\n${serverLabels.get(tool.server) ?? ''}\n${tool.description}`.toLowerCase().includes(needle)
@@ -3254,12 +3349,31 @@ window.__ModuleLoader__.load({
           }, t(id === 'tools' ? 'myServices' : 'history')))),
         tab === 'tools' && !empty ? h('div', { className: 'mcpa-search' },
           showFilter || filter ? select(t('filter'), filter, [['', t('all')], ['true', t('approvalOnShort')], ['false', t('approvalOffShort')]],
-            value => { setChosen([]); setFilter(value); setSearchClosed([]); setShowFilter(false) }) :
+            value => { setBatchScope(''); setChosen([]); setFilter(value); setSearchClosed([]); setShowFilter(false) }) :
             button(t('filterOpen'), () => setShowFilter(true)),
           h('input', { type: 'search', className: 'mcpa-input mcpa-search-input', value: query,
             placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
-            onChange: event => { setQuery(event.target.value); setSearchClosed([]); setChosen([]) } }),
+            onChange: event => { setBatchScope(''); setQuery(event.target.value); setSearchClosed([]); setChosen([]) } }),
           searching ? button(t('searchClear'), resetSearch) : null) : null)
+      const canLoad = Boolean(state?.canLoadOnDemand && state.canEditConfig && !state.storeLoadError)
+      const setLoadingMode = async (names, enabled) => {
+        try {
+          await withBusy('loadingMode', async () => {
+            await runAction('setToolLoading', { names, mode: enabled ? 'on-demand' : 'eager' })
+            setBatch(null)
+            setChosen([])
+            await refresh(true)
+            notify('ok', t('lazySaved'))
+          })
+        } catch (error) { fail(error) }
+      }
+      const changeAll = enabled => {
+        const names = ordered.filter(s => s.editable && (s.toolLoading === 'on-demand') !== enabled).map(s => s.name)
+        const label = t(enabled ? 'lazyEnable' : 'lazyDisable', { n: names.length })
+        return button(label, () => {
+          if (window.confirm(label + '\n' + t('lazyChange'))) return setLoadingMode(names, enabled)
+        }, !names.length || Boolean(busy.loadingMode))
+      }
       const preferences = settings && state ? h('section', { className: 'mcpa-card mcpa-preferences' },
         h('div', { className: 'mcpa-head' },
           h('strong', null, t('preferences')), button(t('close'), () => setSettings(false))),
@@ -3268,6 +3382,13 @@ window.__ModuleLoader__.load({
             value => { setOrder(value); persist('order', value) }),
           t('showAdvanced'), h(Switch, { checked: advanced, onChange: setAdvanced, label: t('showAdvancedAria') }),
           button(t('refresh'), () => refresh(false), loading)),
+        canLoad ? h('details', { className: 'mcpa-settings mcpa-card' },
+          h('summary', null, t('onDemandBadge')),
+          h('div', { className: 'mcpa-loading-option' },
+            h('div', null, t('lazyDefault'), h('p', { className: 'mcpa-field-hint' }, t('lazyDefaultHint'))),
+            h(Switch, { label: t('lazyDefault'), checked: lazyDefault,
+              onChange: value => { setLazyDefault(value); persist('lazyDefault', value) } })),
+          h('div', { className: 'mcpa-row-actions' }, changeAll(true), changeAll(false))) : null,
         !state.storeLoadError ? policyPanel(t, state, change, fail, Boolean(busy.rules)) : null,
         h('p', { className: 'mcpa-field-hint' }, t('mode_' + (state.sessionMode || 'unknown'))),
         h('p', { className: 'mcpa-field-hint' }, t('riskHint'))) : null
@@ -3285,11 +3406,13 @@ window.__ModuleLoader__.load({
         const name = server.name
         const tools = visible.get(name) ?? []
         const all = allByServer.get(name) ?? []
+        const lazy = server.toolLoading === 'on-demand'
+        const loader = lazy && state.tools.find(tool => tool.loader && tool.server === name)
         const selecting = batch === name
         const open = expanded ?? [ordered[0]?.name]
         const folded = !selecting && (searching ? searchClosed.includes(name) : !open.includes(name))
         const limit = Object.hasOwn(limits, name) ? limits[name] : searching || selecting ? 50 : 4
-        const locked = Boolean(busy.rules || state.storeLoadError)
+        const locked = Boolean(busy.rules || busy.loadingMode || state.storeLoadError)
         const pending = locked || all.some(tool => busy['tool:' + tool.name])
         const chosenNames = new Set(chosen)
         const selected = tools.filter(tool => chosenNames.has(tool.name))
@@ -3298,14 +3421,26 @@ window.__ModuleLoader__.load({
             !window.confirm(t('batchCheck', { n: scope.length }))) return
           return change('setApprovals', { enabled, toolNames: scope.map(tool => tool.name) })
         }, pending || scope.every(tool => Boolean(tool.approval) === enabled))
+        const loaded = selecting && lazy ? all.filter(tool => !tool.deferred) : []
+        const choices = []
+        if (searching) choices.push(['matches', t('lazyMatches', { n: tools.length })])
+        choices.push(['all', t('lazyFound', { n: all.length })])
+        if (batchScope === 'loaded' || (loaded.length && loaded.length < all.length)) choices.push(['loaded', t('lazyOnlyLoaded', { n: loaded.length })])
+        const scopeId = choices.some(([key]) => key === batchScope) ? batchScope : choices[0][0]
+        const scope = scopeId === 'matches' ? tools : scopeId === 'loaded' ? loaded : all
         const controls = selecting ? h('div', { className: 'mcpa-batch' },
+          lazy ? h('p', { className: 'mcpa-field-hint' }, t('lazyBatchHint')) : null,
           selected.length ? h('div', { className: 'mcpa-row-actions' },
             action(selected, true, 'selectedOn'), action(selected, false, 'selectedOff')) :
-            h('div', { className: 'mcpa-row-actions' },
-              tools.length < all.length ? action(tools, true, 'filteredOn') : null,
-              tools.length < all.length ? action(tools, false, 'filteredOff') : null,
-              action(all, true, 'bulkOn'), action(all, false, 'bulkOff'))) : null
+            lazy ? h('div', { className: 'mcpa-row-actions' },
+              select(t('lazyRange'), scopeId, choices, setBatchScope, pending),
+              action(scope, true, 'approvalOnShort'), action(scope, false, 'approvalOffShort')) :
+              h('div', { className: 'mcpa-row-actions' },
+                tools.length < all.length ? action(tools, true, 'filteredOn') : null,
+                tools.length < all.length ? action(tools, false, 'filteredOff') : null,
+                action(all, true, 'bulkOn'), action(all, false, 'bulkOff'))) : null
         const toggleBatch = () => {
+          setBatchScope('')
           setBatch(selecting ? null : name)
           setChosen([])
           if (!open.includes(name)) setExpanded([...open, name])
@@ -3315,12 +3450,14 @@ window.__ModuleLoader__.load({
           else setExpanded(toggleList(open, name))
         }
         return h(ServerCard, { key: name, server, t, busy, callbacks, advanced, state, change,
+          canLoad, setMode: enabled => setLoadingMode([name], enabled),
+          loader, toggleTool, inheritLoader: () => change('inheritRule', { toolName: loader.name }),
           pinned: pins.includes(name), togglePin, tools, folded, selecting, toggleBatch, toggleFold },
           controls,
           !folded ? tools.slice(0, limit).map(tool => h(ToolRow, {
             chosen: chosenNames.has(tool.name), selectTool: () => setChosen(list => toggleList(list, tool.name)),
             inherit: () => change('inheritRule', { toolName: tool.name }), selecting,
-            key: tool.name, tool, t, busy, locked, advanced, serverLabel: serverLabelOf(server),
+            key: tool.name, tool, t, busy, locked, advanced, lazy, serverLabel: serverLabelOf(server),
             onToggle: toggleTool, onSaveNote: saveNote, onClearPolicy: clearPolicy,
           })) : null,
           !folded && tools.length > limit ? h('div', { className: 'mcpa-more' },
@@ -3395,7 +3532,7 @@ window.__ModuleLoader__.load({
 
       const saved = savedServer && state ? state.servers.find(server => server.name === savedServer.name) : null
       const savedLabel = saved ? serverLabelOf(saved) : (savedServer?.label ?? '')
-      const savedCount = state && savedServer ? state.tools.filter(tool => tool.server === savedServer.name).length : 0
+      const savedCount = state && savedServer ? state.tools.filter(tool => !tool.loader && tool.server === savedServer.name).length : 0
       const savedState = saved?.enabled === false ? 'disabled' : saved?.status?.state
       const savedConnected = savedState === 'connected'
       const connecting = ['connecting', 'reconnecting'].includes(savedState)
@@ -3439,6 +3576,7 @@ window.__ModuleLoader__.load({
         ),
         editing ? h(ServerForm, {
           key: editing.name ?? (editing.startDirect ? '__add_direct__' : '__add__'),
+          canLoad, lazyDefault: editing.lazy ?? lazyDefault,
           t, initialName: editing.name ?? null, advanced, startDirect: editing.startDirect === true,
           existingNames: [
             ...(state?.servers ?? []).map(server => server.name),
@@ -3453,9 +3591,9 @@ window.__ModuleLoader__.load({
           },
         }) : null,
         urlOpen ? h(UrlConnectForm, {
-          t, advanced,
+          t, advanced, canLoad, lazyDefault,
           onClose: () => setUrlOpen(false),
-          onManual: () => { setUrlOpen(false); setEditing({ name: null, startDirect: true }) },
+          onManual: lazy => { setUrlOpen(false); setEditing({ name: null, startDirect: true, lazy }) },
           onConnected: (info) => {
             setSavedServer({ name: info.name, label: info.displayName || humanizeName(info.name) })
             refresh(true)
